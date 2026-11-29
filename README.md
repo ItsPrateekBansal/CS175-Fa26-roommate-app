@@ -52,7 +52,7 @@ except `users`, where the document ID is the Firebase Auth user UID.
 | --- | --- | --- |
 | `users/{uid}` | Profile and matching preferences | `displayName`, `email`, `householdId`, `budget`, `sleepTime`, `cleanliness`, `smoking`, `pets` |
 | `households/{householdId}` | Shared household membership | `name`, `createdBy`, `memberIds[]` |
-| `messages/{messageId}` | Household chat messages | `householdId`, `senderId`, `text`, `createdAt` |
+| `messages/{messageId}` | Chat messages. One-to-one chats set `chatId` (the two user IDs, sorted and joined with `_`) and `participantIds[]` | `chatId`, `participantIds[]`, `householdId`, `senderId`, `text`, `createdAt` |
 | `expenses/{expenseId}` | Shared bills and split metadata | `householdId`, `title`, `paidBy`, `amount`, `splitType`, `createdAt` |
 | `chores/{choreId}` | Assigned chores and due dates | `householdId`, `title`, `assignedTo`, `dueAt`, `completed` |
 | `groceries/{itemId}` | Shared grocery list | `householdId`, `name`, `addedBy`, `purchased`, `createdAt` |
