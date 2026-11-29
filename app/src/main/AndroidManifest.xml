@@ -24,6 +24,9 @@
         <activity android:name=".auth.ProfileActivity" />
         <activity android:name=".ui.LeaseInfoActivity" />
         <activity
+            android:name=".ui.ChatActivity"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".MainActivity"
             android:theme="@style/Theme.RoomMate.NoActionBar" />
     </application>
