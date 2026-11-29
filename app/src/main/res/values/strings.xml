@@ -41,11 +41,32 @@
     <string name="error_budget">Enter a budget above 0</string>
     <string name="error_choose_options">Choose a sleep schedule and cleanliness level</string>
     <string name="error_generic">Something went wrong. Try again.</string>
+
     <!-- Grocery -->
     <string name="hint_grocery_item">Add an item</string>
     <string name="action_add">Add</string>
     <string name="action_delete">Delete</string>
     <string name="grocery_empty">The list is empty. Add something your household needs.</string>
     <string name="error_grocery_load">Couldn\'t load the grocery list. Check your connection and try again.</string>
+
+    <!-- Chat -->
+    <string name="chat_pick_match">Pick a match to start chatting:</string>
+    <string name="chat_no_matches">No matches yet. Fill in your profile preferences and check back.</string>
+    <string name="chat_need_profile">Create your profile to chat with matches.</string>
+    <string name="chat_contact_row">%1$s · %2$d%% match</string>
+    <string name="chat_empty">No messages yet. Say hi!</string>
+    <string name="hint_message">Message</string>
+    <string name="action_send">Send</string>
+    <string name="error_chat_load">Couldn\'t load chat. Check your connection and try again.</string>
+    <string name="error_send">Message not sent. Try again.</string>
     <string name="error_signed_out">Sign in to use this screen.</string>
+
+    <!-- Chore reminders -->
+    <string name="reminder_channel">Chore reminders</string>
+    <string name="reminder_channel_description">Tells you when it\'s your turn to do a chore</string>
+    <string name="reminder_title">Your turn: %1$s</string>
+    <string name="reminder_text">Due %1$s</string>
+    <string name="reminder_mark_done">Mark done</string>
+    <string name="reminder_marked_done">Chore marked as done</string>
+    <string name="reminder_mark_failed">Couldn\'t mark the chore as done. Try again in the app.</string>
 </resources>
