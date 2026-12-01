@@ -25,7 +25,8 @@ app/src/main/java/edu/sjsu/cs175/roommate/
   auth/ProfileActivity.java
   ui/MatchesFragment.java  roommate matching
   ui/ChatFragment.java
-  ui/ExpensesFragment.java expense split
+  expenses/                expense split (list, balances, add form)
+  data/HouseholdRepository.java  create or join a household
   ui/ChoresFragment.java   chores calendar and reminders
   ui/GroceryFragment.java
   ui/LeaseInfoActivity.java
@@ -79,3 +80,21 @@ sleep time, cleanliness, smoking, and pets match when their values are equal
 (text comparisons ignore case). Missing preferences are excluded from the score,
 and candidates with no comparable preferences are omitted. Ties favor more
 compared fields, then name and document ID.
+
+## Households
+
+Expenses, grocery and chores are shared per household. `users/{uid}.householdId`
+links a user to their household, and the household document ID is the join code.
+
+- Grocery calls `HouseholdRepository.ensureHousehold`, which creates a solo
+  household if the user has none.
+- Expenses shows the code (tap to copy). Roommates join with it from
+  Expenses → "Join a different household". Joining moves the user out of their
+  old household, so a solo household from Grocery is not a dead end.
+
+## Expense split
+
+Each expense stores `shares`, a map of user ID to the dollars that person owes.
+Equal splits are computed when the bill is added, so a roommate who joins later
+is not charged for older bills. Balances and "who owes whom" are calculated in
+`expenses/BalanceCalculator.java`, which works in cents to avoid rounding errors.

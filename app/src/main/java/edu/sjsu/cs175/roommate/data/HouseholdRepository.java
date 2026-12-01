@@ -2,7 +2,10 @@ package edu.sjsu.cs175.roommate.data;
 
 import androidx.annotation.NonNull;
 
+import com.google.android.gms.tasks.Task;
+import com.google.android.gms.tasks.Tasks;
 import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
 import com.google.firebase.firestore.WriteBatch;
@@ -13,7 +16,10 @@ import java.util.Map;
 
 import edu.sjsu.cs175.roommate.data.model.Household;
 
-/** Looks up the signed-in user's household, creating one if they don't have it yet. */
+/**
+ * Household helpers. users/{uid}.householdId links a user to their household,
+ * and the household document ID doubles as the join code.
+ */
 public final class HouseholdRepository {
 
     public interface Callback {
@@ -23,6 +29,7 @@ public final class HouseholdRepository {
 
     private HouseholdRepository() { }
 
+    /** Looks up the signed-in user's household, creating one if they don't have it yet. */
     public static void ensureHousehold(@NonNull String uid, @NonNull Callback callback) {
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         DocumentReference userRef = db.collection(FirestoreSchema.USERS).document(uid);
@@ -47,5 +54,70 @@ public final class HouseholdRepository {
                     .addOnSuccessListener(unused -> callback.onHousehold(householdRef.getId()))
                     .addOnFailureListener(callback::onError);
         }).addOnFailureListener(callback::onError);
+    }
+
+    /**
+     * Creates a new household with this user as the only member.
+     * If the user was in another household, they are removed from it.
+     * Returns the new household ID.
+     */
+    public static Task<String> create(@NonNull String uid, @NonNull String name) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        DocumentReference householdRef = db.collection(FirestoreSchema.HOUSEHOLDS).document();
+        Household household = new Household(name, uid);
+        household.setMemberIds(Collections.singletonList(uid));
+
+        return currentHouseholdId(uid).onSuccessTask(oldId -> {
+            WriteBatch batch = db.batch();
+            batch.set(householdRef, household);
+            moveUser(db, batch, uid, oldId, householdRef.getId());
+            return batch.commit();
+        }).onSuccessTask(unused -> Tasks.forResult(householdRef.getId()));
+    }
+
+    /**
+     * Joins an existing household by its code. This works even if the user
+     * already has a household (for example the one Grocery creates on first use):
+     * they are moved out of the old one. Fails if the code does not exist.
+     */
+    public static Task<String> join(@NonNull String uid, @NonNull String code) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        DocumentReference householdRef = db.collection(FirestoreSchema.HOUSEHOLDS).document(code);
+
+        return householdRef.get().onSuccessTask(doc -> {
+            if (!doc.exists()) {
+                return Tasks.<String>forException(
+                        new IllegalArgumentException("No household with that code"));
+            }
+            return currentHouseholdId(uid).onSuccessTask(oldId -> {
+                WriteBatch batch = db.batch();
+                batch.update(householdRef, "memberIds", FieldValue.arrayUnion(uid));
+                moveUser(db, batch, uid, oldId, code);
+                return batch.commit();
+            }).onSuccessTask(unused -> Tasks.forResult(code));
+        });
+    }
+
+    /** The user's current household ID, or null if they have none or it no longer exists. */
+    private static Task<String> currentHouseholdId(String uid) {
+        FirebaseFirestore db = FirebaseFirestore.getInstance();
+        return db.collection(FirestoreSchema.USERS).document(uid).get().onSuccessTask(user -> {
+            String oldId = user.getString("householdId");
+            if (oldId == null || oldId.isEmpty()) return Tasks.<String>forResult(null);
+            // Updating a missing household would fail the whole batch, so check it exists.
+            return db.collection(FirestoreSchema.HOUSEHOLDS).document(oldId).get()
+                    .onSuccessTask(old -> Tasks.forResult(old.exists() ? oldId : null));
+        });
+    }
+
+    /** Points the user at the new household and removes them from the old one. */
+    private static void moveUser(FirebaseFirestore db, WriteBatch batch,
+                                 String uid, String oldId, String newId) {
+        if (oldId != null && !oldId.isEmpty() && !oldId.equals(newId)) {
+            batch.update(db.collection(FirestoreSchema.HOUSEHOLDS).document(oldId),
+                    "memberIds", FieldValue.arrayRemove(uid));
+        }
+        batch.set(db.collection(FirestoreSchema.USERS).document(uid),
+                Collections.singletonMap("householdId", newId), SetOptions.merge());
     }
 }
