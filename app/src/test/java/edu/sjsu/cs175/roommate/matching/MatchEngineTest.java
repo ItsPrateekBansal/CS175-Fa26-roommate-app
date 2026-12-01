@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Collections;
 
 public class MatchEngineTest {
     private Map<String, Object> profile(Object... values) {
@@ -20,14 +21,58 @@ public class MatchEngineTest {
                 profile("budget", 1000, "sleepTime", "Early", "smoking", false, "pets", true),
                 profile("budget", 1200, "sleepTime", " early ", "smoking", true));
         assertEquals(3, result.compared);
-        assertEquals(2, result.matched);
-        assertEquals(66, result.percentage());
+        assertEquals(1, result.matched);
+        assertEquals(33, result.percentage());
     }
 
     @Test public void budgetBoundaryAndInvalidBudget() {
-        assertEquals(1, MatchEngine.compare("a", profile("budget", 80), profile("budget", 100)).matched);
-        assertEquals(0, MatchEngine.compare("b", profile("budget", 79), profile("budget", 100)).matched);
+        assertEquals(1, MatchEngine.compare("a", profile("budget", 100), profile("budget", 80)).matched);
+        assertEquals(0, MatchEngine.compare("b", profile("budget", 80), profile("budget", 100)).matched);
         assertEquals(0, MatchEngine.compare("c", profile("budget", -1), profile("budget", 100)).compared);
+    }
+
+    @Test public void budgetMatchesCandidatesUnderMyMaximum() {
+        MatchEngine.Result underBudget = MatchEngine.compare("under",
+                profile("budget", 18000), profile("budget", 10000));
+        MatchEngine.Result overBudget = MatchEngine.compare("over",
+                profile("budget", 18000), profile("budget", 20000));
+        assertEquals(1, underBudget.matched);
+        assertEquals(0, overBudget.matched);
+    }
+
+    @Test public void sortsLowerBudgetFirstWhenScoreAndCoverageTie() {
+        Map<String, Object> me = profile("budget", 18000);
+        MatchEngine.Result higher = MatchEngine.compare("higher", me, profile("displayName", "Higher", "budget", 15000));
+        MatchEngine.Result lower = MatchEngine.compare("lower", me, profile("displayName", "Lower", "budget", 10000));
+        ArrayList<MatchEngine.Result> results = new ArrayList<>(Arrays.asList(higher, lower));
+        MatchEngine.sort(results);
+        assertEquals("lower", results.get(0).id);
+    }
+
+    @Test public void onlyEnabledFieldsAreCompared() {
+        MatchEngine.Result result = MatchEngine.compare("a",
+                profile("budget", 100, "smoking", false),
+                profile("budget", 100, "smoking", true),
+                Collections.singleton("budget"));
+        assertEquals(1, result.compared);
+        assertEquals(1, result.matched);
+    }
+
+    @Test public void genderMatchesCaseInsensitively() {
+        MatchEngine.Result result = MatchEngine.compare("a",
+                profile("gender", "Female"), profile("gender", " female "),
+                Collections.singleton("gender"));
+        assertEquals(1, result.compared);
+        assertEquals(1, result.matched);
+        assertEquals(Collections.singletonList("gender"), result.matchedFields);
+    }
+
+    @Test public void notSharedGenderIsIgnored() {
+        MatchEngine.Result result = MatchEngine.compare("a",
+                profile("gender", "Not shared"), profile("gender", "Other"),
+                Collections.singleton("gender"));
+        assertEquals(0, result.compared);
+        assertEquals(0, result.matched);
     }
 
     @Test public void sortsByScoreThenCoverageThenName() {

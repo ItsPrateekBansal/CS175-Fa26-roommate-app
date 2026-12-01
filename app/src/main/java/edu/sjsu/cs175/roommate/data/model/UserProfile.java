@@ -7,6 +7,7 @@ public class UserProfile {
     private String displayName;
     private String email;
     private String householdId;
+    private String gender = "Not shared";
     private Double budget;
     private String sleepTime;
     private String cleanliness;
@@ -28,6 +29,8 @@ public class UserProfile {
     public void setEmail(String email) { this.email = email; }
     public String getHouseholdId() { return householdId; }
     public void setHouseholdId(String householdId) { this.householdId = householdId; }
+    public String getGender() { return gender; }
+    public void setGender(String gender) { this.gender = gender; }
     public Double getBudget() { return budget; }
     public void setBudget(Double budget) { this.budget = budget; }
     public String getSleepTime() { return sleepTime; }

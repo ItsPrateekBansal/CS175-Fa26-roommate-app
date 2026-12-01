@@ -44,6 +44,7 @@ public class ChatActivity extends AppCompatActivity {
 
     public static final String EXTRA_OTHER_UID = "other_uid";
     public static final String EXTRA_OTHER_NAME = "other_name";
+    public static final String EXTRA_DRAFT = "draft";
 
     private ActivityChatBinding binding;
     private FirebaseFirestore db;
@@ -76,6 +77,11 @@ public class ChatActivity extends AppCompatActivity {
         layoutManager.setStackFromEnd(true);
         binding.messageList.setLayoutManager(layoutManager);
         binding.messageList.setAdapter(adapter);
+        String draft = getIntent().getStringExtra(EXTRA_DRAFT);
+        if (!TextUtils.isEmpty(draft)) {
+            binding.messageInput.setText(draft);
+            binding.messageInput.setSelection(binding.messageInput.length());
+        }
         binding.sendButton.setOnClickListener(v -> send());
     }
 

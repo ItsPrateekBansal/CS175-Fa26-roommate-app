@@ -38,6 +38,9 @@ public class ProfileActivity extends AppCompatActivity {
     public static final String CLEAN_VERY_TIDY = "Very tidy";
     public static final String CLEAN_AVERAGE = "Average";
     public static final String CLEAN_RELAXED = "Relaxed";
+    public static final String GENDER_MALE = "Male";
+    public static final String GENDER_FEMALE = "Female";
+    public static final String GENDER_NOT_SHARED = "Not shared";
 
     private ActivityProfileBinding binding;
     private FirebaseFirestore db;
@@ -75,6 +78,8 @@ public class ProfileActivity extends AppCompatActivity {
         }
 
         binding.emailText.setText(user.getEmail());
+        binding.genderGroup.setOnCheckedChangeListener((group, checkedId) -> updateOtherGenderInput());
+        updateOtherGenderInput();
         binding.saveButton.setOnClickListener(v -> save());
         loadProfile();
     }
@@ -91,11 +96,29 @@ public class ProfileActivity extends AppCompatActivity {
 
     private void fillForm(DocumentSnapshot doc) {
         setLoading(false);
-        if (!doc.exists()) return;
+        if (!doc.exists()) {
+            checkByValue(binding.genderGroup, getString(R.string.gender_other));
+            binding.genderInput.setText(GENDER_NOT_SHARED);
+            updateOtherGenderInput();
+            return;
+        }
         UserProfile profile = doc.toObject(UserProfile.class);
         if (profile == null) return;
 
         binding.nameInput.setText(profile.getDisplayName());
+        String gender = TextUtils.isEmpty(profile.getGender())
+                ? GENDER_NOT_SHARED : profile.getGender();
+        checkByValue(binding.genderGroup,
+                gender.equalsIgnoreCase("Other") || gender.equalsIgnoreCase(GENDER_NOT_SHARED)
+                        ? getString(R.string.gender_other) : gender);
+        binding.genderInput.setText(
+                gender.equalsIgnoreCase("Other") ? GENDER_NOT_SHARED : gender);
+        updateOtherGenderInput();
+        if (!doc.contains("gender")) {
+            db.collection(FirestoreSchema.USERS).document(user.getUid())
+                    .set(java.util.Collections.singletonMap("gender", GENDER_NOT_SHARED),
+                            SetOptions.merge());
+        }
         if (profile.getBudget() != null) {
             binding.budgetInput.setText(String.format(Locale.US, "%.0f", profile.getBudget()));
         }
@@ -108,6 +131,7 @@ public class ProfileActivity extends AppCompatActivity {
     private void save() {
         String name = text(binding.nameInput.getText());
         String budgetText = text(binding.budgetInput.getText());
+        String gender = selectedGender();
         String sleep = selectedValue(binding.sleepGroup);
         String clean = selectedValue(binding.cleanGroup);
 
@@ -131,6 +155,7 @@ public class ProfileActivity extends AppCompatActivity {
 
         UserProfile profile = new UserProfile(name, user.getEmail());
         profile.setBudget(budget);
+        profile.setGender(gender);
         profile.setSleepTime(sleep);
         profile.setCleanliness(clean);
         profile.setSmoking(binding.smokingSwitch.isChecked());
@@ -152,6 +177,7 @@ public class ProfileActivity extends AppCompatActivity {
         map.put("displayName", p.getDisplayName());
         map.put("email", p.getEmail());
         map.put("budget", p.getBudget());
+        map.put("gender", p.getGender());
         map.put("sleepTime", p.getSleepTime());
         map.put("cleanliness", p.getCleanliness());
         map.put("smoking", p.getSmoking());
@@ -182,6 +208,20 @@ public class ProfileActivity extends AppCompatActivity {
         if (id == View.NO_ID) return null;
         RadioButton button = findViewById(id);
         return button.getText().toString();
+    }
+
+    private String selectedGender() {
+        int id = binding.genderGroup.getCheckedRadioButtonId();
+        if (id == R.id.gender_male) return GENDER_MALE;
+        if (id == R.id.gender_female) return GENDER_FEMALE;
+        String other = text(binding.genderInput.getText());
+        return TextUtils.isEmpty(other) ? GENDER_NOT_SHARED : other;
+    }
+
+    private void updateOtherGenderInput() {
+        boolean otherSelected = binding.genderGroup.getCheckedRadioButtonId() == R.id.gender_other;
+        binding.genderOtherLayout.setEnabled(otherSelected);
+        binding.genderInput.setEnabled(otherSelected);
     }
 
     private static void checkByValue(RadioGroup group, String value) {
