@@ -98,3 +98,10 @@ Each expense stores `shares`, a map of user ID to the dollars that person owes.
 Equal splits are computed when the bill is added, so a roommate who joins later
 is not charged for older bills. Balances and "who owes whom" are calculated in
 `expenses/BalanceCalculator.java`, which works in cents to avoid rounding errors.
+
+## Lease Info
+
+Top-right menu → Lease Info. A static guide with lease do's and don'ts,
+roommate tips, and California / San Jose tenant basics (deposits, rent
+increases, repairs) with links to official sources. All text is in
+`res/values/strings_lease.xml`, so updating it needs no code changes.

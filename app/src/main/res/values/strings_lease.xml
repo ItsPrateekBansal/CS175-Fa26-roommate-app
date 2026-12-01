@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lease Info content. Kept in its own file so it doesn't conflict with strings.xml. -->
+<!-- California and San Jose rules last checked: November 2026. -->
+<resources>
+    <string name="lease_disclaimer">General information for California renters, not legal advice. Laws change, so check the official links at the bottom before you act. Last checked November 2026.</string>
+
+    <string name="lease_section_before">Before you sign</string>
+    <string-array name="lease_before">
+        <item>Read the whole lease, including rules on guests, pets, parking and subletting.</item>
+        <item>Check the lease length, monthly rent, due date and late fee.</item>
+        <item>Ask which utilities are included and who pays the rest.</item>
+        <item>Get every promise in writing, like repairs or a parking spot.</item>
+        <item>Walk through the unit and note every scratch, stain or broken item before move-in.</item>
+        <item>Keep a signed copy of the lease for yourself.</item>
+    </string-array>
+
+    <string name="lease_section_donts">Don\'ts</string>
+    <string-array name="lease_donts">
+        <item>Don\'t pay a deposit or rent in cash without a receipt.</item>
+        <item>Don\'t sign a lease with blank spaces. Cross them out or fill them in.</item>
+        <item>Don\'t sublet or add a roommate without the landlord\'s written OK if the lease requires it.</item>
+        <item>Don\'t stop paying rent to force a repair without legal advice first.</item>
+        <item>Don\'t move out early without reading the early termination terms.</item>
+    </string-array>
+
+    <string name="lease_section_roommates">Living with roommates</string>
+    <string-array name="lease_roommates">
+        <item>If everyone signs one lease, each person can usually be held responsible for the full rent, not just their share.</item>
+        <item>Agree in writing on rent shares, utilities, quiet hours, guests and chores.</item>
+        <item>Use the Expenses and Chores tabs so everyone sees the same record.</item>
+        <item>Decide ahead of time what happens to the deposit if one roommate moves out.</item>
+        <item>Each roommate should get their own renters insurance. A landlord\'s insurance usually doesn\'t cover your belongings.</item>
+    </string-array>
+
+    <string name="lease_section_deposit">Security deposit (California)</string>
+    <string-array name="lease_deposit">
+        <item>Since July 1, 2024, most landlords can charge at most one month\'s rent as a deposit. Small landlords (up to 2 properties and 4 units) can charge up to two months.</item>
+        <item>The landlord must return the deposit, or an itemized list of deductions, within 21 days after you move out.</item>
+        <item>Deductions over $125 need copies of receipts or invoices.</item>
+        <item>Allowed deductions: unpaid rent, cleaning back to move-in condition, and damage beyond normal wear and tear.</item>
+        <item>You can ask for an inspection before you move out, so you can fix problems first.</item>
+        <item>Landlords must take photos at move-out before deducting for repairs or cleaning. For leases starting on or after July 1, 2025, they must also take photos at move-in.</item>
+        <item>If a deposit is kept in bad faith, you can sue in small claims court for the deposit plus up to twice its amount.</item>
+    </string-array>
+
+    <string name="lease_section_rent">Rent increases (California and San Jose)</string>
+    <string-array name="lease_rent">
+        <item>State law caps yearly increases at 5% plus inflation, never more than 10%, for most rentals over 15 years old.</item>
+        <item>San Jose apartments in buildings of 3 or more units, built before September 7, 1979, are capped at 5% per 12 months.</item>
+        <item>Rent can usually go up only once every 12 months.</item>
+        <item>Not sure if your unit is covered? Call the San Jose Rent Stabilization Program at 408-975-4470.</item>
+    </string-array>
+
+    <string name="lease_section_repairs">Repairs and privacy</string>
+    <string-array name="lease_repairs">
+        <item>The landlord must keep the unit livable: working heat, water, plumbing, electricity and no pests.</item>
+        <item>Report repairs in writing and keep a copy.</item>
+        <item>Except in emergencies, the landlord should give written notice, usually 24 hours, before entering.</item>
+    </string-array>
+
+    <string name="lease_section_help">Where to get help</string>
+    <string name="lease_link_deposits">California Courts: Guide to security deposits</string>
+    <string name="lease_link_deposits_url" translatable="false">https://selfhelp.courts.ca.gov/guide-security-deposits</string>
+    <string name="lease_link_rentcaps">California Attorney General: Rent increase limits</string>
+    <string name="lease_link_rentcaps_url" translatable="false">https://oag.ca.gov/rentcaps</string>
+    <string name="lease_link_tenants">California Attorney General: Tenant rights</string>
+    <string name="lease_link_tenants_url" translatable="false">https://oag.ca.gov/tenants</string>
+    <string name="lease_link_sanjose">City of San José: Rent stabilization</string>
+    <string name="lease_link_sanjose_url" translatable="false">https://sanjoseca.gov/your-government/departments-offices/housing/tenants/learn-about-rent-stabilization</string>
+    <string name="lease_no_browser">No app found to open this link</string>
+</resources>
