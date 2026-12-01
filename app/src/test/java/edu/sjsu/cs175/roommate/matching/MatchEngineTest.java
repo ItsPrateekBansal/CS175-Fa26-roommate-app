@@ -58,6 +58,23 @@ public class MatchEngineTest {
         assertEquals(1, result.matched);
     }
 
+    @Test public void genderMatchesCaseInsensitively() {
+        MatchEngine.Result result = MatchEngine.compare("a",
+                profile("gender", "Female"), profile("gender", " female "),
+                Collections.singleton("gender"));
+        assertEquals(1, result.compared);
+        assertEquals(1, result.matched);
+        assertEquals(Collections.singletonList("gender"), result.matchedFields);
+    }
+
+    @Test public void notSharedGenderIsIgnored() {
+        MatchEngine.Result result = MatchEngine.compare("a",
+                profile("gender", "Not shared"), profile("gender", "Other"),
+                Collections.singleton("gender"));
+        assertEquals(0, result.compared);
+        assertEquals(0, result.matched);
+    }
+
     @Test public void sortsByScoreThenCoverageThenName() {
         Map<String, Object> me = profile("smoking", false, "pets", true);
         MatchEngine.Result low = MatchEngine.compare("1", me, profile("displayName", "A", "smoking", true));

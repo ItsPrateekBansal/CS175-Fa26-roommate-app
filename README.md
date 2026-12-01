@@ -59,7 +59,7 @@ except `users`, where the document ID is the Firebase Auth user UID.
 
 | Collection | Purpose | Core fields |
 | --- | --- | --- |
-| `users/{uid}` | Profile and matching preferences | `displayName`, `email`, `householdId`, `budget`, `sleepTime`, `cleanliness`, `smoking`, `pets` |
+| `users/{uid}` | Profile and matching preferences | `displayName`, `email`, `householdId`, `budget`, `gender`, `sleepTime`, `cleanliness`, `smoking`, `pets` |
 | `households/{householdId}` | Shared household membership | `name`, `createdBy`, `memberIds[]` |
 | `messages/{messageId}` | Chat messages. One-to-one chats set `chatId` (the two user IDs, sorted and joined with `_`) and `participantIds[]` | `chatId`, `participantIds[]`, `householdId`, `senderId`, `text`, `createdAt` |
 | `expenses/{expenseId}` | Shared bills and split metadata | `householdId`, `title`, `paidBy`, `amount`, `splitType`, `createdAt` |

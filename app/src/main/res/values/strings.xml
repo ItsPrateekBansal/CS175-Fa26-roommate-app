@@ -19,6 +19,12 @@
     <string name="title_profile_setup">Set up your profile</string>
     <string name="hint_name">Full name</string>
     <string name="hint_budget">Monthly rent budget ($)</string>
+    <string name="label_gender">Gender</string>
+    <string name="gender_male">Male</string>
+    <string name="gender_female">Female</string>
+    <string name="gender_other">Other</string>
+    <string name="gender_not_shared">Not shared</string>
+    <string name="hint_gender_other">Please specify, or leave as Not shared</string>
     <string name="label_sleep">Sleep schedule</string>
     <string name="label_cleanliness">Cleanliness</string>
     <string name="label_smoking">I smoke</string>
@@ -103,6 +109,7 @@
     <string name="match_field_cleanliness">Cleanliness</string>
     <string name="match_field_smoking">Smoking</string>
     <string name="match_field_pets">Pets</string>
+    <string name="match_field_gender">Gender</string>
     <string name="match_matched_fields">Matched fields: %1$s</string>
     <string name="match_no_fields_matched">No selected fields matched.</string>
     <string name="match_start_chat">Start a chat</string>

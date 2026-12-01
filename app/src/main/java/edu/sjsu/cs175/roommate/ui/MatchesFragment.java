@@ -142,6 +142,7 @@ public class MatchesFragment extends Fragment {
             case "cleanliness": return getString(R.string.match_field_cleanliness);
             case "smoking": return getString(R.string.match_field_smoking);
             case "pets": return getString(R.string.match_field_pets);
+            case "gender": return getString(R.string.match_field_gender);
             default: return field;
         }
     }
@@ -172,7 +173,7 @@ public class MatchesFragment extends Fragment {
     }
 
     private void showMatchingFieldsDialog() {
-        String[] labels = {"Rent budget", "Sleep time", "Cleanliness", "Smoking", "Pets"};
+        String[] labels = {"Rent budget", "Sleep time", "Cleanliness", "Smoking", "Pets", "Gender"};
         boolean[] checked = new boolean[MatchEngine.MATCHING_FIELDS.size()];
         for (int i = 0; i < checked.length; i++) {
             checked[i] = enabledFields.contains(MatchEngine.MATCHING_FIELDS.get(i));

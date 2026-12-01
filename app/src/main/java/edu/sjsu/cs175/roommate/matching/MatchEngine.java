@@ -13,7 +13,7 @@ import java.util.Set;
 public final class MatchEngine {
     private MatchEngine() { }
     public static final List<String> MATCHING_FIELDS = Arrays.asList(
-            "budget", "sleepTime", "cleanliness", "smoking", "pets");
+            "budget", "sleepTime", "cleanliness", "smoking", "pets", "gender");
 
     public static final class Result {
         public final String id, name;
@@ -55,6 +55,9 @@ public final class MatchEngine {
             if (!enabledFields.contains(field)) continue;
             Object a = me.get(field), b = other.get(field);
             if (a == null || b == null || a.toString().trim().isEmpty() || b.toString().trim().isEmpty()) continue;
+            if (field.equals("gender")
+                    && (a.toString().trim().equalsIgnoreCase("Not shared")
+                    || b.toString().trim().equalsIgnoreCase("Not shared"))) continue;
             compared++;
             if (a.toString().trim().equalsIgnoreCase(b.toString().trim())) {
                 matched++;
