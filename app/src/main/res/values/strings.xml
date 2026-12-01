@@ -98,6 +98,17 @@
     <string name="chat_empty">No messages yet. Say hi!</string>
     <string name="hint_message">Message</string>
     <string name="action_send">Send</string>
+    <string name="match_field_budget">Rent budget</string>
+    <string name="match_field_sleep">Sleep time</string>
+    <string name="match_field_cleanliness">Cleanliness</string>
+    <string name="match_field_smoking">Smoking</string>
+    <string name="match_field_pets">Pets</string>
+    <string name="match_matched_fields">Matched fields: %1$s</string>
+    <string name="match_no_fields_matched">No selected fields matched.</string>
+    <string name="match_start_chat">Start a chat</string>
+    <string name="match_invite_household">Invite to household</string>
+    <string name="match_start_chat_draft">Hi %1$s, we seem like a good roommate match. Would you like to chat?</string>
+    <string name="match_invite_draft">Hi %1$s, I\'d like to invite you to my household. The household ID is %2$s.</string>
     <string name="error_chat_load">Couldn\'t load chat. Check your connection and try again.</string>
     <string name="error_send">Message not sent. Try again.</string>
     <string name="error_signed_out">Sign in to use this screen.</string>

@@ -2,6 +2,8 @@ package edu.sjsu.cs175.roommate.matching;
 
 import java.util.Comparator;
 import java.util.Arrays;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -16,8 +18,13 @@ public final class MatchEngine {
     public static final class Result {
         public final String id, name;
         public final int matched, compared;
-        Result(String id, String name, int matched, int compared) {
+        public final Double budget;
+        public final List<String> matchedFields;
+        Result(String id, String name, int matched, int compared, Double budget,
+               List<String> matchedFields) {
             this.id = id; this.name = name; this.matched = matched; this.compared = compared;
+            this.budget = budget;
+            this.matchedFields = Collections.unmodifiableList(new ArrayList<>(matchedFields));
         }
         public int percentage() { return compared == 0 ? 0 : matched * 100 / compared; }
     }
@@ -28,13 +35,19 @@ public final class MatchEngine {
     public static Result compare(String id, Map<String, Object> me, Map<String, Object> other,
                                  Set<String> enabledFields) {
         int matched = 0, compared = 0;
+        Double candidateBudget = null;
+        List<String> matchedFields = new ArrayList<>();
         if (enabledFields.contains("budget")) {
             Object a = me.get("budget"), b = other.get("budget");
             if (a instanceof Number && b instanceof Number) {
                 double x = ((Number) a).doubleValue(), y = ((Number) b).doubleValue();
                 if (x >= 0 && y >= 0) {
+                    candidateBudget = y;
                     compared++;
-                    if (Math.abs(x - y) <= Math.max(x, y) * 0.2) matched++;
+                    if (y <= x) {
+                        matched++;
+                        matchedFields.add("budget");
+                    }
                 }
             }
         }
@@ -43,14 +56,18 @@ public final class MatchEngine {
             Object a = me.get(field), b = other.get(field);
             if (a == null || b == null || a.toString().trim().isEmpty() || b.toString().trim().isEmpty()) continue;
             compared++;
-            if (a.toString().trim().equalsIgnoreCase(b.toString().trim())) matched++;
+            if (a.toString().trim().equalsIgnoreCase(b.toString().trim())) {
+                matched++;
+                matchedFields.add(field);
+            }
         }
         Object name = other.get("displayName");
-        return new Result(id, name instanceof String && !((String) name).trim().isEmpty() ? ((String) name).trim() : "Unnamed user", matched, compared);
+        return new Result(id, name instanceof String && !((String) name).trim().isEmpty() ? ((String) name).trim() : "Unnamed user", matched, compared, candidateBudget, matchedFields);
     }
     public static void sort(List<Result> results) {
         results.sort(Comparator.comparingInt(Result::percentage).reversed()
                 .thenComparing(Comparator.comparingInt((Result r) -> r.compared).reversed())
+                .thenComparingDouble(r -> r.budget == null ? Double.POSITIVE_INFINITY : r.budget)
                 .thenComparing(r -> r.name, String.CASE_INSENSITIVE_ORDER).thenComparing(r -> r.id));
     }
 }

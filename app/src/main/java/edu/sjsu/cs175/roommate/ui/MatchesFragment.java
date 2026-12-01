@@ -4,11 +4,12 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
+import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.content.Intent;
 import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -22,12 +23,14 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import edu.sjsu.cs175.roommate.R;
 import edu.sjsu.cs175.roommate.matching.MatchEngine;
 
 public class MatchesFragment extends Fragment {
     private TextView status;
     private ListView list;
     private Set<String> enabledFields = new LinkedHashSet<>(MatchEngine.MATCHING_FIELDS);
+    private String householdId;
 
     @Nullable @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -60,6 +63,7 @@ public class MatchesFragment extends Fragment {
             if (!isAdded() || getView() == null) return;
             Map<String, Object> mine = profile.getData();
             if (mine == null) { status.setText("Create your profile to see matches."); return; }
+            householdId = value(mine.get("householdId"));
             db.collection("users").get().addOnSuccessListener(snapshot -> {
                 if (!isAdded() || getView() == null) return;
                 List<MatchEngine.Result> results = new ArrayList<>();
@@ -70,12 +74,101 @@ public class MatchesFragment extends Fragment {
                     if (result.compared > 0) results.add(result);
                 }
                 MatchEngine.sort(results);
-                List<String> rows = new ArrayList<>();
-                for (MatchEngine.Result result : results) rows.add(result.name + " — " + result.percentage() + "% match (" + result.matched + "/" + result.compared + " fields)");
-                status.setText(rows.isEmpty() ? "No matches yet. Add profile preferences and check back." : "Matches based on shared profile fields:");
-                list.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_list_item_1, rows));
+                status.setText(results.isEmpty() ? "No matches yet. Add profile preferences and check back." : "Matches based on shared profile fields:");
+                list.setAdapter(new MatchAdapter(results));
             }).addOnFailureListener(error -> showError());
         }).addOnFailureListener(error -> showError());
+    }
+
+    private final class MatchAdapter extends BaseAdapter {
+        private final List<MatchEngine.Result> matches;
+
+        MatchAdapter(List<MatchEngine.Result> matches) {
+            this.matches = matches;
+        }
+
+        @Override public int getCount() { return matches.size(); }
+        @Override public Object getItem(int position) { return matches.get(position); }
+        @Override public long getItemId(int position) { return position; }
+
+        @Override public View getView(int position, View convertView, ViewGroup parent) {
+            MatchEngine.Result result = matches.get(position);
+            LinearLayout row = new LinearLayout(requireContext());
+            row.setOrientation(LinearLayout.VERTICAL);
+            int padding = (int) (12 * getResources().getDisplayMetrics().density);
+            row.setPadding(0, padding / 2, 0, padding / 2);
+
+            TextView summary = new TextView(requireContext());
+            summary.setText(result.name + " — " + result.percentage() + "% match ("
+                    + result.matched + "/" + result.compared + " fields)");
+            summary.setTextSize(16);
+            summary.setPadding(padding, padding, padding, padding);
+            row.addView(summary);
+
+            LinearLayout details = new LinearLayout(requireContext());
+            details.setOrientation(LinearLayout.VERTICAL);
+            details.setPadding(padding * 2, 0, padding, padding);
+            details.setVisibility(View.GONE);
+
+            TextView matched = new TextView(requireContext());
+            matched.setText(matchedFieldsText(result));
+            details.addView(matched);
+
+            Button action = new Button(requireContext());
+            boolean hasHousehold = householdId != null && !householdId.isEmpty();
+            action.setText(getString(hasHousehold
+                    ? R.string.match_invite_household : R.string.match_start_chat));
+            action.setOnClickListener(v -> openChat(result));
+            details.addView(action);
+            row.addView(details);
+
+            summary.setOnClickListener(v -> details.setVisibility(
+                    details.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+            return row;
+        }
+    }
+
+    private String matchedFieldsText(MatchEngine.Result result) {
+        if (result.matchedFields.isEmpty()) return getString(R.string.match_no_fields_matched);
+        List<String> labels = new ArrayList<>();
+        for (String field : result.matchedFields) labels.add(fieldLabel(field));
+        return getString(R.string.match_matched_fields, join(labels));
+    }
+
+    private String fieldLabel(String field) {
+        switch (field) {
+            case "budget": return getString(R.string.match_field_budget);
+            case "sleepTime": return getString(R.string.match_field_sleep);
+            case "cleanliness": return getString(R.string.match_field_cleanliness);
+            case "smoking": return getString(R.string.match_field_smoking);
+            case "pets": return getString(R.string.match_field_pets);
+            default: return field;
+        }
+    }
+
+    private String join(List<String> values) {
+        StringBuilder result = new StringBuilder();
+        for (String value : values) {
+            if (result.length() > 0) result.append(", ");
+            result.append(value);
+        }
+        return result.toString();
+    }
+
+    private void openChat(MatchEngine.Result result) {
+        Intent intent = new Intent(requireContext(), ChatActivity.class);
+        intent.putExtra(ChatActivity.EXTRA_OTHER_UID, result.id);
+        intent.putExtra(ChatActivity.EXTRA_OTHER_NAME, result.name);
+        boolean hasHousehold = householdId != null && !householdId.isEmpty();
+        String draft = hasHousehold
+                ? getString(R.string.match_invite_draft, result.name, householdId)
+                : getString(R.string.match_start_chat_draft, result.name);
+        intent.putExtra(ChatActivity.EXTRA_DRAFT, draft);
+        startActivity(intent);
+    }
+
+    private static String value(Object value) {
+        return value == null ? null : value.toString().trim();
     }
 
     private void showMatchingFieldsDialog() {
