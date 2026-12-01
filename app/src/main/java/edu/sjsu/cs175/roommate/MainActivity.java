@@ -1,18 +1,23 @@
 package edu.sjsu.cs175.roommate;
 
+import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.MenuItem;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.google.firebase.auth.FirebaseAuth;
 
 import edu.sjsu.cs175.roommate.auth.LoginActivity;
 import edu.sjsu.cs175.roommate.auth.ProfileActivity;
+import edu.sjsu.cs175.roommate.chores.ChoreReminders;
 import edu.sjsu.cs175.roommate.databinding.ActivityMainBinding;
 import edu.sjsu.cs175.roommate.expenses.ExpensesFragment;
 import edu.sjsu.cs175.roommate.ui.ChatFragment;
@@ -22,6 +27,10 @@ import edu.sjsu.cs175.roommate.ui.LeaseInfoActivity;
 import edu.sjsu.cs175.roommate.ui.MatchesFragment;
 
 public class MainActivity extends AppCompatActivity {
+
+    /** Set by chore reminder notifications to open the Chores tab. */
+    public static final String EXTRA_OPEN_CHORES = "open_chores";
+    private static final int REQUEST_NOTIFICATIONS = 1001;
 
     private ActivityMainBinding binding;
 
@@ -43,7 +52,34 @@ public class MainActivity extends AppCompatActivity {
         });
 
         if (savedInstanceState == null) {
-            binding.bottomNav.setSelectedItemId(R.id.nav_matches);
+            binding.bottomNav.setSelectedItemId(
+                    getIntent().getBooleanExtra(EXTRA_OPEN_CHORES, false) ? R.id.nav_chores : R.id.nav_matches);
+        }
+
+        ChoreReminders.schedule(this);
+        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
+                Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+        }
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        // Tapping a chore reminder while the app is already open.
+        if (binding != null && intent.getBooleanExtra(EXTRA_OPEN_CHORES, false)) {
+            binding.bottomNav.setSelectedItemId(R.id.nav_chores);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions,
+                                           @NonNull int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        // Permission just granted: check again so this week's reminders show now.
+        if (requestCode == REQUEST_NOTIFICATIONS && grantResults.length > 0
+                && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            ChoreReminders.schedule(this);
         }
     }
 
@@ -89,6 +125,7 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(this, LeaseInfoActivity.class));
             return true;
         } else if (id == R.id.action_logout) {
+            ChoreReminders.cancel(this);
             FirebaseAuth.getInstance().signOut();
             startActivity(new Intent(this, LoginActivity.class));
             finish();

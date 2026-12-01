@@ -68,6 +68,15 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:text="@string/join_household" />
+
+        <Button
+            android:id="@+id/cancel_setup_button"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="@android:string/cancel"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Balances and expense list -->
@@ -115,6 +124,14 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:orientation="vertical" />
+
+                <Button
+                    android:id="@+id/switch_household_button"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:text="@string/switch_household" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

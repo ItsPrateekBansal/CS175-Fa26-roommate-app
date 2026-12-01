@@ -83,6 +83,10 @@ public class ExpensesFragment extends Fragment {
         binding.createHouseholdButton.setOnClickListener(v -> createHousehold());
         binding.joinHouseholdButton.setOnClickListener(v -> joinHousehold());
         binding.householdCode.setOnClickListener(v -> copyCode());
+        // Users may already have a solo household (Grocery creates one on first use),
+        // so let them switch to a roommate's household at any time.
+        binding.switchHouseholdButton.setOnClickListener(v -> showState(State.NO_HOUSEHOLD));
+        binding.cancelSetupButton.setOnClickListener(v -> showState(State.CONTENT));
         binding.addExpenseButton.setOnClickListener(v -> openAddExpense());
 
         loadUser();
@@ -110,7 +114,7 @@ public class ExpensesFragment extends Fragment {
                 ? getString(R.string.default_household_name)
                 : getString(R.string.household_name_for, displayName);
         showState(State.LOADING);
-        new HouseholdRepository().create(uid, name)
+        HouseholdRepository.create(uid, name)
                 .addOnSuccessListener(id -> {
                     householdId = id;
                     listenToHousehold();
@@ -127,7 +131,7 @@ public class ExpensesFragment extends Fragment {
         }
         binding.joinCodeLayout.setError(null);
         showState(State.LOADING);
-        new HouseholdRepository().join(uid, code)
+        HouseholdRepository.join(uid, code)
                 .addOnSuccessListener(id -> {
                     householdId = id;
                     listenToHousehold();
@@ -141,6 +145,7 @@ public class ExpensesFragment extends Fragment {
     // Step 2: keep the member list current, so new roommates show up.
     private void listenToHousehold() {
         removeListeners();
+        rows.clear();
         householdListener = db.collection(FirestoreSchema.HOUSEHOLDS).document(householdId)
                 .addSnapshotListener((doc, e) -> {
                     if (binding == null) return;
@@ -299,6 +304,9 @@ public class ExpensesFragment extends Fragment {
         if (binding == null) return;
         binding.progress.setVisibility(state == State.LOADING ? View.VISIBLE : View.GONE);
         binding.setupGroup.setVisibility(state == State.NO_HOUSEHOLD ? View.VISIBLE : View.GONE);
+        // "Cancel" only makes sense when the user already has a household to go back to.
+        binding.cancelSetupButton.setVisibility(
+                state == State.NO_HOUSEHOLD && !TextUtils.isEmpty(householdId) ? View.VISIBLE : View.GONE);
         binding.contentGroup.setVisibility(state == State.CONTENT ? View.VISIBLE : View.GONE);
         if (state == State.CONTENT) {
             binding.addExpenseButton.show();
