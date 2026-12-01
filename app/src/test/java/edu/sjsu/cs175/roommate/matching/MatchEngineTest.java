@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Collections;
 
 public class MatchEngineTest {
     private Map<String, Object> profile(Object... values) {
@@ -28,6 +29,15 @@ public class MatchEngineTest {
         assertEquals(1, MatchEngine.compare("a", profile("budget", 80), profile("budget", 100)).matched);
         assertEquals(0, MatchEngine.compare("b", profile("budget", 79), profile("budget", 100)).matched);
         assertEquals(0, MatchEngine.compare("c", profile("budget", -1), profile("budget", 100)).compared);
+    }
+
+    @Test public void onlyEnabledFieldsAreCompared() {
+        MatchEngine.Result result = MatchEngine.compare("a",
+                profile("budget", 100, "smoking", false),
+                profile("budget", 100, "smoking", true),
+                Collections.singleton("budget"));
+        assertEquals(1, result.compared);
+        assertEquals(1, result.matched);
     }
 
     @Test public void sortsByScoreThenCoverageThenName() {
