@@ -23,6 +23,7 @@ import com.google.firebase.Timestamp;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
+import com.google.firebase.firestore.FieldPath;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.WriteBatch;
@@ -31,7 +32,9 @@ import java.text.DateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import edu.sjsu.cs175.roommate.chores.WeeklyRotation;
 import edu.sjsu.cs175.roommate.data.FirestoreSchema;
@@ -52,6 +55,9 @@ public class ChoresFragment extends Fragment {
     private String householdId;
     private CalendarView calendar;
     private ListenerRegistration listener;
+    private ListenerRegistration householdListener;
+    /** Member user ID -> display name. */
+    private final Map<String, String> names = new HashMap<>();
 
     @Nullable @Override public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle state) {
         LinearLayout root = new LinearLayout(requireContext());
@@ -97,15 +103,19 @@ public class ChoresFragment extends Fragment {
                 status.setText("Join a household to use shared chores."); return;
             }
             householdId = profile.getHouseholdId();
-            db.collection(FirestoreSchema.HOUSEHOLDS).document(householdId).get().addOnSuccessListener(doc -> {
+            // Live, so roommates who join or leave show up without reopening the tab.
+            householdListener = db.collection(FirestoreSchema.HOUSEHOLDS).document(householdId)
+                    .addSnapshotListener((doc, e) -> {
                 if (getView() == null) return;
+                if (e != null || doc == null) { error(); return; }
                 Household household = doc.toObject(Household.class);
                 if (household == null || household.getMemberIds() == null || household.getMemberIds().isEmpty()) {
                     status.setText("This household has no members to assign chores to."); return;
                 }
                 members.clear(); members.addAll(household.getMemberIds());
-                listen();
-            }).addOnFailureListener(e -> error());
+                loadNames();
+                if (listener == null) listen(); else { reassignDeparted(); render(); }
+            });
         }).addOnFailureListener(e -> error());
     }
 
@@ -121,6 +131,7 @@ public class ChoresFragment extends Fragment {
                     }
                     add.setEnabled(true);
                     calendar.setEnabled(true);
+                    reassignDeparted();
                     render();
                 });
     }
@@ -143,7 +154,7 @@ public class ChoresFragment extends Fragment {
         label.setText("First week's assignee");
         form.addView(label);
         Spinner assignee = new Spinner(requireContext());
-        assignee.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, members));
+        assignee.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, memberNames()));
         form.addView(assignee);
         AlertDialog dialog = new AlertDialog.Builder(requireContext()).setTitle("Weekly chore")
                 .setMessage("Starts on the selected date and rotates through household members each week.")
@@ -192,7 +203,7 @@ public class ChoresFragment extends Fragment {
             if (chore.getDueAt() == null || !sameDay(selected, chore.getDueAt().toDate().getTime())) continue;
             count++;
             CheckBox check = new CheckBox(requireContext());
-            check.setText(chore.getTitle() + " — " + chore.getAssignedTo());
+            check.setText(chore.getTitle() + " — " + nameOf(chore.getAssignedTo()));
             check.setChecked(Boolean.TRUE.equals(chore.getCompleted()));
             String id = ids.get(i);
             check.setOnClickListener(v -> {
@@ -208,7 +219,7 @@ public class ChoresFragment extends Fragment {
             reassign.setText("Reassign");
             reassign.setOnClickListener(v -> new AlertDialog.Builder(requireContext())
                     .setTitle("Assign this occurrence")
-                    .setItems(members.toArray(new String[0]), (dialog, choice) -> {
+                    .setItems(memberNames().toArray(new String[0]), (dialog, choice) -> {
                         reassign.setEnabled(false);
                         db.collection(FirestoreSchema.CHORES).document(id).update("assignedTo", members.get(choice))
                                 .addOnSuccessListener(unused -> reassign.setEnabled(true))
@@ -226,9 +237,63 @@ public class ChoresFragment extends Fragment {
         return x.get(Calendar.YEAR) == y.get(Calendar.YEAR) && x.get(Calendar.DAY_OF_YEAR) == y.get(Calendar.DAY_OF_YEAR);
     }
 
+    private void loadNames() {
+        List<String> missing = new ArrayList<>();
+        for (String id : members) if (!names.containsKey(id) && missing.size() < 30) missing.add(id);
+        if (missing.isEmpty()) return;
+        db.collection(FirestoreSchema.USERS).whereIn(FieldPath.documentId(), missing).get()
+                .addOnSuccessListener(result -> {
+                    if (getView() == null) return;
+                    for (DocumentSnapshot u : result.getDocuments()) {
+                        String name = u.getString("displayName");
+                        names.put(u.getId(), name == null ? "Unnamed user" : name);
+                    }
+                    render();
+                });
+    }
+
+    private String nameOf(String uid) {
+        if (uid == null) return "Unassigned";
+        String name = names.get(uid);
+        if (name != null) return name;
+        return members.contains(uid) ? "…" : "Former member";
+    }
+
+    private List<String> memberNames() {
+        List<String> result = new ArrayList<>();
+        for (String id : members) result.add(nameOf(id));
+        return result;
+    }
+
+    /**
+     * Upcoming, unfinished chores still assigned to someone who left the household are
+     * handed to a current member. The pick depends only on the date and member list,
+     * so two phones doing this at once write the same value.
+     */
+    private void reassignDeparted() {
+        if (members.isEmpty()) return;
+        Calendar today = Calendar.getInstance();
+        today.set(Calendar.HOUR_OF_DAY, 0); today.set(Calendar.MINUTE, 0);
+        today.set(Calendar.SECOND, 0); today.set(Calendar.MILLISECOND, 0);
+        WriteBatch batch = db.batch();
+        int changes = 0;
+        for (int i = 0; i < chores.size(); i++) {
+            Chore chore = chores.get(i);
+            if (Boolean.TRUE.equals(chore.getCompleted()) || chore.getDueAt() == null) continue;
+            if (chore.getDueAt().toDate().getTime() < today.getTimeInMillis()) continue;
+            if (chore.getAssignedTo() != null && members.contains(chore.getAssignedTo())) continue;
+            String next = WeeklyRotation.assignee(members, 0, chore.getDueAt().toDate().getTime(), 0);
+            if (next == null) continue;
+            batch.update(db.collection(FirestoreSchema.CHORES).document(ids.get(i)), "assignedTo", next);
+            changes++;
+        }
+        if (changes > 0) batch.commit().addOnFailureListener(e -> error());
+    }
+
     private void error() { if (getView() != null) status.setText("Couldn't load or save chores. Check your connection and Firestore permissions."); }
     @Override public void onDestroyView() {
         if (listener != null) { listener.remove(); listener = null; }
+        if (householdListener != null) { householdListener.remove(); householdListener = null; }
         super.onDestroyView();
     }
 }
