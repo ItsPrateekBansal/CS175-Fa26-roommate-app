@@ -42,15 +42,49 @@ creation time. Use Reassign to change an individual occurrence. Existing series
 are not automatically extended or reassigned if membership changes. Tick an assignment to
 mark it complete. Signed-in users need a profile with `householdId`, a household
 with members, and Firestore rules permitting household and chore access. Assignees
-are currently shown as member IDs. Signed-out users are prompted to sign in.
+are shown by name. If someone leaves the household, their upcoming unfinished chores
+are handed to the remaining members. Signed-out users are prompted to sign in.
+
+## Household (landing screen)
+
+The app opens on the Household tab, which replaced the Matches tab. It shows your
+household's name, its join code (tap to copy) and its members. From there you can
+**Find roommates** (opens the Matches screen), **Join with a code**, or **Create a new
+household**. Joining or creating moves you out of your current household.
+
+## Chat
+
+The Chat tab lists only people you have messaged, newest conversation first, with the
+last message. With no chats yet it points you to Find roommates; start a chat from a
+match. Long-press a message to copy it.
+
+New-message notifications: while the app is open, a live listener notifies right away
+(except for the chat on screen). When the app is closed, a background check runs about
+every 15 minutes, so those can arrive up to ~15 minutes late. Instant notifications for a
+closed app would need a server (Firebase Cloud Functions + FCM). Each chat remembers the
+newest message already seen, so nothing is notified twice, and messages from before the
+app was installed are ignored.
 
 ## Chore reminders
 
 Once a day (and whenever the app opens) a background check looks for chores assigned
 to the signed-in user that are not done and are due in the next 7 days. Each one gets
-a single "Your turn" notification with a **Mark done** button; tapping the notification
+a "Your turn" notification when its week starts and another on the day it's due, with a
+**Mark done** button; tapping the notification
 opens the Chores tab. Android 13+ asks for notification permission on first launch.
 Logging out stops the checks and clears reminders.
+
+## Expenses: settling up and deleting
+
+Each balance that involves you has a **Settle up** button. It records the payment as a
+special expense (`splitType: "settlement"`), which clears that balance and shows in the list
+as "Aryan paid you". Only the person who added an expense (`createdBy`, or the payer for
+older ones) can delete it with a long-press.
+
+## Lease Info
+
+Top-right menu → Lease Info: lease do's and don'ts, basic tenant rights and roommate tips.
+General information only, not legal advice.
 
 ## Firestore data design
 
