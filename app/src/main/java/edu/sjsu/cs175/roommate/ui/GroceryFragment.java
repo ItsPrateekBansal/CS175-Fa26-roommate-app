@@ -15,8 +15,11 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -153,8 +156,22 @@ public class GroceryFragment extends Fragment {
     }
 
     private void delete(Row row) {
-        db.collection(FirestoreSchema.GROCERIES).document(row.id).delete()
-                .addOnFailureListener(e -> toast(R.string.error_generic));
+        DocumentReference ref = db.collection(FirestoreSchema.GROCERIES).document(row.id);
+        // Keep a copy so Undo can put it back with the same ID and timestamp.
+        Map<String, Object> copy = new HashMap<>();
+        copy.put("householdId", row.item.getHouseholdId());
+        copy.put("name", row.item.getName());
+        copy.put("addedBy", row.item.getAddedBy());
+        copy.put("purchased", row.purchased());
+        copy.put("createdAt", row.item.getCreatedAt() != null
+                ? row.item.getCreatedAt() : FieldValue.serverTimestamp());
+        ref.delete().addOnFailureListener(e -> toast(R.string.error_generic));
+        if (binding == null) return;
+        Snackbar.make(binding.getRoot(), getString(R.string.grocery_deleted, row.item.getName()),
+                        Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> ref.set(copy)
+                        .addOnFailureListener(e -> toast(R.string.error_generic)))
+                .show();
     }
 
     private void setInputEnabled(boolean enabled) {

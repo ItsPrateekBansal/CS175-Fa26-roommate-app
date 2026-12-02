@@ -59,9 +59,16 @@ public class ChoreReminderWorker extends Worker {
             String key = "notified_" + user.getUid();
             Set<String> notified = new HashSet<>(prefs.getStringSet(key, new HashSet<>()));
             Set<String> stillDue = new HashSet<>();
-            for (ReminderPicker.Item chore : ReminderPicker.dueSoon(items, user.getUid(), System.currentTimeMillis())) {
+            long now = System.currentTimeMillis();
+            for (ReminderPicker.Item chore : ReminderPicker.dueSoon(items, user.getUid(), now)) {
+                // Two reminders per chore: once when its week starts, again on the day it's due.
+                String reminderKey = ReminderPicker.isDueToday(chore, now) ? chore.id + "@day" : chore.id;
                 stillDue.add(chore.id);
-                if (notified.add(chore.id)) ChoreReminders.show(getApplicationContext(), chore);
+                stillDue.add(chore.id + "@day");
+                if (notified.add(reminderKey)) {
+                    notified.add(chore.id); // a chore first seen on its due day gets just one
+                    ChoreReminders.show(getApplicationContext(), chore);
+                }
             }
             // Forget chores that are done or past, so the saved set doesn't grow forever.
             notified.retainAll(stillDue);

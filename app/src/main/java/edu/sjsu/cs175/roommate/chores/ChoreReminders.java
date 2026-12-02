@@ -80,7 +80,9 @@ public final class ChoreReminders {
         PendingIntent doneIntent = PendingIntent.getBroadcast(context, id, done,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String due = DateFormat.format("EEE, MMM d", new Date(chore.dueMillis)).toString();
+        String due = ReminderPicker.isDueToday(chore, System.currentTimeMillis())
+                ? context.getString(R.string.reminder_today)
+                : DateFormat.format("EEE, MMM d", new Date(chore.dueMillis)).toString();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_calendar)
                 .setContentTitle(context.getString(R.string.reminder_title, chore.title))

@@ -49,4 +49,12 @@ public class ReminderPickerTest {
                 new ReminderPicker.Item("a", "Trash", "me", at(Calendar.NOVEMBER, 30, 12), false));
         assertEquals(0, ReminderPicker.dueSoon(items, null, NOW).size());
     }
+
+    @Test
+    public void dueTodayOnlyOnTheSameDay() {
+        ReminderPicker.Item today = new ReminderPicker.Item("t", "Dishes", "me", at(Calendar.NOVEMBER, 29, 12), false);
+        ReminderPicker.Item tomorrow = new ReminderPicker.Item("m", "Dishes", "me", at(Calendar.NOVEMBER, 30, 0), false);
+        assertEquals(true, ReminderPicker.isDueToday(today, NOW));
+        assertEquals(false, ReminderPicker.isDueToday(tomorrow, NOW));
+    }
 }
