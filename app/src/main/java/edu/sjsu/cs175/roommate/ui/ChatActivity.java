@@ -1,5 +1,8 @@
 package edu.sjsu.cs175.roommate.ui;
 
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
@@ -34,6 +37,7 @@ import java.util.Map;
 
 import edu.sjsu.cs175.roommate.R;
 import edu.sjsu.cs175.roommate.chat.ChatIds;
+import edu.sjsu.cs175.roommate.chat.ChatNotifier;
 import edu.sjsu.cs175.roommate.data.FirestoreSchema;
 import edu.sjsu.cs175.roommate.data.model.Message;
 import edu.sjsu.cs175.roommate.databinding.ActivityChatBinding;
@@ -93,12 +97,18 @@ public class ChatActivity extends AppCompatActivity {
                 .whereEqualTo("chatId", chatId)
                 .whereArrayContains("participantIds", user.getUid())
                 .addSnapshotListener(this::onMessages);
+        ChatNotifier.setOpenChat(chatId);
+        ChatNotifier.onScreenStarted(this);
     }
 
     @Override
     protected void onStop() {
         if (listener != null) listener.remove();
         listener = null;
+        if (chatId != null) {
+            ChatNotifier.setOpenChat(null);
+            ChatNotifier.onScreenStopped();
+        }
         super.onStop();
     }
 
@@ -118,7 +128,15 @@ public class ChatActivity extends AppCompatActivity {
                 Comparator.nullsLast(Comparator.naturalOrder())));
         adapter.submit(messages);
         binding.emptyText.setVisibility(messages.isEmpty() ? View.VISIBLE : View.GONE);
-        if (!messages.isEmpty()) binding.messageList.scrollToPosition(messages.size() - 1);
+        if (!messages.isEmpty()) {
+            binding.messageList.scrollToPosition(messages.size() - 1);
+            Message newest = messages.get(messages.size() - 1);
+            if (newest.getCreatedAt() != null) {
+                // Everything on screen has been read: no notifications for it.
+                ChatNotifier.markSeen(this, user.getUid(), chatId,
+                        newest.getCreatedAt().toDate().getTime());
+            }
+        }
     }
 
     private void send() {
@@ -178,6 +196,17 @@ public class ChatActivity extends AppCompatActivity {
             b.row.setGravity(gravity);
             ((LinearLayout.LayoutParams) b.messageText.getLayoutParams()).gravity = gravity;
             ((LinearLayout.LayoutParams) b.timeText.getLayoutParams()).gravity = gravity;
+
+            // Long-press a message to copy it.
+            b.messageText.setOnLongClickListener(v -> {
+                ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                clipboard.setPrimaryClip(ClipData.newPlainText("Message", m.getText()));
+                // Android 13+ shows its own "Copied" confirmation.
+                if (Build.VERSION.SDK_INT < 33) {
+                    Toast.makeText(ChatActivity.this, R.string.chat_copied, Toast.LENGTH_SHORT).show();
+                }
+                return true;
+            });
         }
 
         @Override

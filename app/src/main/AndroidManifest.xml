@@ -24,9 +24,11 @@
 
         <activity android:name=".auth.ProfileActivity" />
         <activity android:name=".ui.LeaseInfoActivity" />
+        <activity android:name=".ui.MatchesActivity" />
         <activity android:name=".expenses.AddExpenseActivity" />
         <activity
             android:name=".ui.ChatActivity"
+            android:parentActivityName=".MainActivity"
             android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".MainActivity"
