@@ -12,6 +12,7 @@ import java.util.Set;
 /** Compares fields available on both profiles. */
 public final class MatchEngine {
     private MatchEngine() { }
+    public static final double BUDGET_TOLERANCE = 0.2;
     public static final List<String> MATCHING_FIELDS = Arrays.asList(
             "budget", "sleepTime", "cleanliness", "smoking", "pets", "gender");
 
@@ -44,7 +45,9 @@ public final class MatchEngine {
                 if (x >= 0 && y >= 0) {
                     candidateBudget = y;
                     compared++;
-                    if (y <= x) {
+                    // Two-way: budgets match when they differ by at most 20% of the larger one,
+                    // so both people see the same result for each other.
+                    if (Math.abs(x - y) <= Math.max(x, y) * BUDGET_TOLERANCE) {
                         matched++;
                         matchedFields.add("budget");
                     }

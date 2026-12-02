@@ -21,29 +21,33 @@ public class MatchEngineTest {
                 profile("budget", 1000, "sleepTime", "Early", "smoking", false, "pets", true),
                 profile("budget", 1200, "sleepTime", " early ", "smoking", true));
         assertEquals(3, result.compared);
-        assertEquals(1, result.matched);
-        assertEquals(33, result.percentage());
+        // Budget (1200 is within 20% of 1000) and sleep time match; smoking doesn't.
+        assertEquals(2, result.matched);
+        assertEquals(66, result.percentage());
     }
 
     @Test public void budgetBoundaryAndInvalidBudget() {
+        // 20% of the larger budget (100) is 20, so 80 is just inside.
         assertEquals(1, MatchEngine.compare("a", profile("budget", 100), profile("budget", 80)).matched);
-        assertEquals(0, MatchEngine.compare("b", profile("budget", 80), profile("budget", 100)).matched);
+        assertEquals(0, MatchEngine.compare("b", profile("budget", 100), profile("budget", 79)).matched);
         assertEquals(0, MatchEngine.compare("c", profile("budget", -1), profile("budget", 100)).compared);
     }
 
-    @Test public void budgetMatchesCandidatesUnderMyMaximum() {
-        MatchEngine.Result underBudget = MatchEngine.compare("under",
-                profile("budget", 18000), profile("budget", 10000));
-        MatchEngine.Result overBudget = MatchEngine.compare("over",
-                profile("budget", 18000), profile("budget", 20000));
-        assertEquals(1, underBudget.matched);
-        assertEquals(0, overBudget.matched);
+    @Test public void budgetMatchIsTheSameBothWays() {
+        int[][] pairs = {{1000, 800}, {18000, 20000}, {18000, 10000}, {500, 2000}};
+        for (int[] p : pairs) {
+            assertEquals(
+                    MatchEngine.compare("x", profile("budget", p[0]), profile("budget", p[1])).matched,
+                    MatchEngine.compare("y", profile("budget", p[1]), profile("budget", p[0])).matched);
+        }
+        assertEquals(1, MatchEngine.compare("near", profile("budget", 18000), profile("budget", 20000)).matched);
+        assertEquals(0, MatchEngine.compare("far", profile("budget", 18000), profile("budget", 10000)).matched);
     }
 
     @Test public void sortsLowerBudgetFirstWhenScoreAndCoverageTie() {
         Map<String, Object> me = profile("budget", 18000);
-        MatchEngine.Result higher = MatchEngine.compare("higher", me, profile("displayName", "Higher", "budget", 15000));
-        MatchEngine.Result lower = MatchEngine.compare("lower", me, profile("displayName", "Lower", "budget", 10000));
+        MatchEngine.Result higher = MatchEngine.compare("higher", me, profile("displayName", "Higher", "budget", 17000));
+        MatchEngine.Result lower = MatchEngine.compare("lower", me, profile("displayName", "Lower", "budget", 15000));
         ArrayList<MatchEngine.Result> results = new ArrayList<>(Arrays.asList(higher, lower));
         MatchEngine.sort(results);
         assertEquals("lower", results.get(0).id);

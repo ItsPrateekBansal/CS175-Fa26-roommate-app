@@ -1,5 +1,6 @@
 package edu.sjsu.cs175.roommate.ui;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.content.Intent;
 import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.NonNull;
@@ -19,6 +21,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +32,11 @@ import edu.sjsu.cs175.roommate.matching.MatchEngine;
 public class MatchesFragment extends Fragment {
     private TextView status;
     private ListView list;
+    private static final String PREFS = "matches";
+    private static final String KEY_FIELDS = "enabled_fields";
     private Set<String> enabledFields = new LinkedHashSet<>(MatchEngine.MATCHING_FIELDS);
+    /** Rows the user opened, kept open while scrolling. */
+    private final Set<String> expandedIds = new HashSet<>();
     private String householdId;
 
     @Nullable @Override
@@ -51,6 +58,13 @@ public class MatchesFragment extends Fragment {
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         super.onViewCreated(view, state);
+        // Remember the chosen fields between visits.
+        Set<String> saved = requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getStringSet(KEY_FIELDS, null);
+        if (saved != null && !saved.isEmpty()) {
+            enabledFields = new LinkedHashSet<>();
+            for (String f : MatchEngine.MATCHING_FIELDS) if (saved.contains(f)) enabledFields.add(f);
+        }
         loadMatches();
     }
 
@@ -108,7 +122,7 @@ public class MatchesFragment extends Fragment {
             LinearLayout details = new LinearLayout(requireContext());
             details.setOrientation(LinearLayout.VERTICAL);
             details.setPadding(padding * 2, 0, padding, padding);
-            details.setVisibility(View.GONE);
+            details.setVisibility(expandedIds.contains(result.id) ? View.VISIBLE : View.GONE);
 
             TextView matched = new TextView(requireContext());
             matched.setText(matchedFieldsText(result));
@@ -122,8 +136,11 @@ public class MatchesFragment extends Fragment {
             details.addView(action);
             row.addView(details);
 
-            summary.setOnClickListener(v -> details.setVisibility(
-                    details.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+            summary.setOnClickListener(v -> {
+                boolean open = details.getVisibility() != View.VISIBLE;
+                details.setVisibility(open ? View.VISIBLE : View.GONE);
+                if (open) expandedIds.add(result.id); else expandedIds.remove(result.id);
+            });
             return row;
         }
     }
@@ -179,18 +196,29 @@ public class MatchesFragment extends Fragment {
             checked[i] = enabledFields.contains(MatchEngine.MATCHING_FIELDS.get(i));
         }
 
-        new AlertDialog.Builder(requireContext())
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
                 .setTitle("Match on these fields")
-                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("Apply", (dialog, which) -> {
-                    enabledFields.clear();
-                    for (int i = 0; i < checked.length; i++) {
-                        if (checked[i]) enabledFields.add(MatchEngine.MATCHING_FIELDS.get(i));
-                    }
-                    loadMatches();
-                })
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton("Apply", null)
                 .setNegativeButton("Cancel", null)
-                .show();
+                .create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            Set<String> chosen = new LinkedHashSet<>();
+            for (int i = 0; i < checked.length; i++) {
+                if (checked[i]) chosen.add(MatchEngine.MATCHING_FIELDS.get(i));
+            }
+            // With no fields there is nothing to compare, so don't allow it.
+            if (chosen.isEmpty()) {
+                Toast.makeText(requireContext(), "Choose at least one field", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            enabledFields = chosen;
+            requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putStringSet(KEY_FIELDS, new HashSet<>(chosen)).apply();
+            dialog.dismiss();
+            loadMatches();
+        }));
+        dialog.show();
     }
     private void showError() {
         if (isAdded() && getView() != null) status.setText("Couldn't load matches. Check your connection or access permissions and try again.");
