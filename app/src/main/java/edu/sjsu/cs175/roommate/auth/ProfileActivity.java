@@ -114,11 +114,6 @@ public class ProfileActivity extends AppCompatActivity {
         binding.genderInput.setText(
                 gender.equalsIgnoreCase("Other") ? GENDER_NOT_SHARED : gender);
         updateOtherGenderInput();
-        if (!doc.contains("gender")) {
-            db.collection(FirestoreSchema.USERS).document(user.getUid())
-                    .set(java.util.Collections.singletonMap("gender", GENDER_NOT_SHARED),
-                            SetOptions.merge());
-        }
         if (profile.getBudget() != null) {
             binding.budgetInput.setText(String.format(Locale.US, "%.0f", profile.getBudget()));
         }
