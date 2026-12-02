@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lease_dos_title">Do</string>
+    <string-array name="lease_dos">
+        <item>Read the whole lease before signing, including rules on guests, pets, parking and subletting.</item>
+        <item>Get a signed copy of the lease and keep it somewhere safe.</item>
+        <item>Walk through the unit before moving in. Photograph or video every room and note existing damage in writing.</item>
+        <item>Check who pays which utilities and how rent is split if several roommates sign.</item>
+        <item>Pay rent in a way that leaves a record (bank transfer, check, app) and keep receipts.</item>
+        <item>Ask for repairs in writing (email or text) and keep copies.</item>
+        <item>Get renter\'s insurance. It is usually cheap and covers your own belongings.</item>
+        <item>Give notice in writing before moving out, as your lease requires.</item>
+    </string-array>
+
+    <string name="lease_donts_title">Don\'t</string>
+    <string-array name="lease_donts">
+        <item>Don\'t sign a lease with blank spaces or verbal promises that aren\'t written down.</item>
+        <item>Don\'t pay a deposit or rent in cash without a signed receipt.</item>
+        <item>Don\'t withhold rent for repairs unless you know your local rules allow it.</item>
+        <item>Don\'t sublet or add a roommate without checking the lease and getting permission.</item>
+        <item>Don\'t make changes like painting or new locks without written approval.</item>
+        <item>Don\'t leave without returning keys and asking for a move-out inspection.</item>
+    </string-array>
+
+    <string name="lease_rights_title">Basic tenant rights</string>
+    <string-array name="lease_rights">
+        <item>A safe, livable home: working heat, plumbing, electricity and no serious hazards.</item>
+        <item>Privacy: in most places the landlord must give reasonable notice (often 24 hours in writing) before entering, except in emergencies.</item>
+        <item>Your security deposit back after you move out, minus itemized costs for damage beyond normal wear and tear. Many states set a deadline (California: 21 days).</item>
+        <item>Fair housing: a landlord can\'t refuse to rent to you or treat you differently because of race, religion, sex, disability, national origin, familial status and other protected traits.</item>
+        <item>Protection from retaliation for asking for repairs or reporting code violations.</item>
+        <item>Proper notice and a court process before eviction. A landlord can\'t lock you out or remove your things on their own.</item>
+    </string-array>
+
+    <string name="lease_roommates_title">Living with roommates</string>
+    <string-array name="lease_roommates">
+        <item>If you all sign one lease, each of you can be responsible for the full rent if someone stops paying.</item>
+        <item>Agree on rent split, bills, chores, guests and quiet hours early. A short written roommate agreement helps.</item>
+        <item>Use the Expenses and Chores tabs to keep shared costs and chores fair and on record.</item>
+    </string-array>
+
+    <string name="lease_disclaimer">General information only, not legal advice. Rules differ by state and city. For specific problems, contact your campus housing office, a local tenant-rights group or legal aid.</string>
+</resources>
