@@ -10,12 +10,16 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
+import android.widget.LinearLayout;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.google.android.material.button.MaterialButton;
+import com.google.firebase.Timestamp;
 
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
@@ -137,8 +141,11 @@ public class ExpensesFragment extends Fragment {
                     listenToHousehold();
                 })
                 .addOnFailureListener(e -> {
+                    if (binding == null) return;
                     showState(State.NO_HOUSEHOLD);
-                    binding.joinCodeLayout.setError(getString(R.string.error_bad_code));
+                    // Only a missing household means a wrong code; anything else is usually offline.
+                    binding.joinCodeLayout.setError(getString(e instanceof IllegalArgumentException
+                            ? R.string.error_bad_code : R.string.error_join_failed));
                 });
     }
 
@@ -153,9 +160,14 @@ public class ExpensesFragment extends Fragment {
                         showError(e);
                         return;
                     }
-                    if (doc == null || !doc.exists()) return;
-                    Household household = doc.toObject(Household.class);
-                    if (household == null) return;
+                    Household household = doc == null || !doc.exists() ? null : doc.toObject(Household.class);
+                    if (household == null) {
+                        // Household was deleted: offer create / join instead of spinning.
+                        removeListeners();
+                        householdId = null;
+                        showState(State.NO_HOUSEHOLD);
+                        return;
+                    }
                     binding.householdName.setText(household.getName());
                     binding.householdCode.setText(getString(R.string.household_code, householdId));
                     memberIds.clear();
@@ -165,7 +177,12 @@ public class ExpensesFragment extends Fragment {
     }
 
     private void loadMemberNames() {
-        if (memberIds.isEmpty()) return;
+        if (memberIds.isEmpty()) {
+            // No members to name, but still show the expenses instead of spinning.
+            names.clear();
+            if (expensesListener == null) listenToExpenses(); else render();
+            return;
+        }
         // whereIn allows up to 30 values, more than enough for one household.
         db.collection(FirestoreSchema.USERS)
                 .whereIn(FieldPath.documentId(), new ArrayList<>(memberIds))
@@ -250,6 +267,7 @@ public class ExpensesFragment extends Fragment {
                 line = getString(R.string.owes, nameOf(t.from), nameOf(t.to), amount);
             }
             addBalanceLine(line, uid.equals(t.from) || uid.equals(t.to));
+            if (uid.equals(t.from) || uid.equals(t.to)) addSettleButton(t);
         }
     }
 
@@ -260,6 +278,42 @@ public class ExpensesFragment extends Fragment {
         line.setPadding(0, 6, 0, 6);
         if (involvesMe) line.setTypeface(line.getTypeface(), android.graphics.Typeface.BOLD);
         binding.balanceList.addView(line);
+    }
+
+    private void addSettleButton(BalanceCalculator.Transfer t) {
+        MaterialButton button = new MaterialButton(requireContext(), null,
+                com.google.android.material.R.attr.materialButtonOutlinedStyle);
+        button.setText(R.string.settle_up);
+        button.setOnClickListener(v -> confirmSettle(t));
+        binding.balanceList.addView(button, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** Records a payment as a special expense, which zeroes this balance. */
+    private void confirmSettle(BalanceCalculator.Transfer t) {
+        String amount = MONEY.format(BalanceCalculator.toDollars(t.cents));
+        String from = uid.equals(t.from) ? getString(R.string.you) : nameOf(t.from);
+        String to = uid.equals(t.to) ? getString(R.string.you).toLowerCase(Locale.US) : nameOf(t.to);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.settle_up)
+                .setMessage(getString(R.string.settle_confirm, from, to, amount))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.settle_record, (d, w) -> {
+                    Expense payment = new Expense();
+                    payment.setHouseholdId(householdId);
+                    payment.setTitle(getString(R.string.settlement_title));
+                    payment.setPaidBy(t.from);
+                    payment.setAmount(BalanceCalculator.toDollars(t.cents));
+                    payment.setSplitType(ExpenseAdapter.SPLIT_SETTLEMENT);
+                    Map<String, Double> shares = new HashMap<>();
+                    shares.put(t.to, BalanceCalculator.toDollars(t.cents));
+                    payment.setShares(shares);
+                    payment.setCreatedAt(Timestamp.now());
+                    payment.setCreatedBy(uid);
+                    db.collection(FirestoreSchema.EXPENSES).add(payment)
+                            .addOnFailureListener(this::showError);
+                })
+                .show();
     }
 
     private String nameOf(String memberUid) {
@@ -281,6 +335,13 @@ public class ExpensesFragment extends Fragment {
     }
 
     private void confirmDelete(ExpenseAdapter.Row row) {
+        Expense e = row.expense;
+        // Older expenses have no createdBy; fall back to the payer.
+        String owner = e.getCreatedBy() != null ? e.getCreatedBy() : e.getPaidBy();
+        if (!uid.equals(owner)) {
+            Toast.makeText(requireContext(), R.string.delete_not_yours, Toast.LENGTH_SHORT).show();
+            return;
+        }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.delete_expense_title)
                 .setMessage(getString(R.string.delete_expense_message, row.expense.getTitle()))

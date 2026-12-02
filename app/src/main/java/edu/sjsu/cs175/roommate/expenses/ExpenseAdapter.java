@@ -34,6 +34,8 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.Holder> 
         void onLongPress(Row row);
     }
 
+    public static final String SPLIT_SETTLEMENT = "settlement";
+
     private static final NumberFormat MONEY = NumberFormat.getCurrencyInstance(Locale.US);
 
     private final List<Row> rows = new ArrayList<>();
@@ -77,8 +79,19 @@ public class ExpenseAdapter extends RecyclerView.Adapter<ExpenseAdapter.Holder> 
         String split = "custom".equals(e.getSplitType())
                 ? b.getRoot().getContext().getString(R.string.split_custom)
                 : b.getRoot().getContext().getString(R.string.split_equal);
-        b.subtitle.setText(b.getRoot().getContext()
-                .getString(R.string.expense_subtitle, payer, date, split));
+        if (SPLIT_SETTLEMENT.equals(e.getSplitType()) && e.getShares() != null
+                && !e.getShares().isEmpty()) {
+            // A recorded payment: "Aryan paid you · Dec 2".
+            String receiverId = e.getShares().keySet().iterator().next();
+            String receiver = receiverId.equals(currentUid)
+                    ? b.getRoot().getContext().getString(R.string.you).toLowerCase(Locale.US)
+                    : nameOf(receiverId);
+            b.subtitle.setText(b.getRoot().getContext()
+                    .getString(R.string.settlement_subtitle, payer, receiver, date));
+        } else {
+            b.subtitle.setText(b.getRoot().getContext()
+                    .getString(R.string.expense_subtitle, payer, date, split));
+        }
 
         b.getRoot().setOnLongClickListener(v -> {
             onLongPress.onLongPress(row);

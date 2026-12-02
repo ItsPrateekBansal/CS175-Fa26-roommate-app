@@ -13,6 +13,8 @@ public class Expense {
     private String paidBy;
     private Double amount;
     private String splitType;
+    // Who added it; only they can delete it. Missing on older expenses.
+    private String createdBy;
     private Timestamp createdAt;
     // Who owes how much of this bill: user ID -> dollars.
     private Map<String, Double> shares = new HashMap<>();
@@ -29,6 +31,8 @@ public class Expense {
     public void setAmount(Double amount) { this.amount = amount; }
     public String getSplitType() { return splitType; }
     public void setSplitType(String splitType) { this.splitType = splitType; }
+    public String getCreatedBy() { return createdBy; }
+    public void setCreatedBy(String createdBy) { this.createdBy = createdBy; }
     public Timestamp getCreatedAt() { return createdAt; }
     public void setCreatedAt(Timestamp createdAt) { this.createdAt = createdAt; }
     public Map<String, Double> getShares() { return shares; }
