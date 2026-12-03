@@ -4,11 +4,19 @@ CS 175 group project (Group 2): Aryan, Ananya, Prateek.
 
 An Android app for roommates. Find a match, chat, split bills, rotate chores and share a grocery list.
 
+## Requirements
+
+- Android 10 (API 29) or newer. Target SDK 34.
+- Internet connection (data is stored in Firebase).
+- Notification permission (asked on first launch on Android 13+) for chat and chore
+  reminders.
+
 ## Tech
 
-- Java, XML layouts
-- Min SDK 24, target SDK 34
+- Java, XML layouts, view binding
 - Firebase Auth and Firestore
+- WorkManager for background chat and chore checks
+- English and Spanish (`values-es`)
 
 ## Run
 
@@ -20,27 +28,35 @@ An Android app for roommates. Find a match, chat, split bills, rotate chores and
 
 ```
 app/src/main/java/edu/sjsu/cs175/roommate/
-  MainActivity.java        bottom navigation host
-  auth/LoginActivity.java  login and sign up
-  auth/ProfileActivity.java
-  ui/MatchesFragment.java  roommate matching
-  ui/ChatFragment.java
-  expenses/                expense split (list, balances, add form)
-  data/HouseholdRepository.java  create or join a household
-  ui/ChoresFragment.java   chores calendar and reminders
-  ui/GroceryFragment.java
-  ui/LeaseInfoActivity.java
+  MainActivity.java              bottom navigation, top menu, language picker
+  auth/                          login, sign up, profile
+  data/HouseholdRepository.java  create, join or leave a household
+  data/model/                    Firestore document classes
+  matching/MatchEngine.java      match scoring
+  chat/                          chat IDs, notifications, hidden (deleted) chats
+  chores/                        weekly rotation and chore reminders
+  expenses/                      expense list, balances, settle up, add form
+  ui/HouseholdFragment.java      landing screen
+  ui/MatchesActivity.java        Matches screen (from "Find roommates")
+  ui/ChatFragment.java           chat list
+  ui/ChatActivity.java           one-to-one chat
+  ui/ChoresFragment.java         chores calendar
+  ui/GroceryFragment.java        shared grocery list
+  ui/LeaseInfoActivity.java      lease tips and tenant rights
+  ui/SwitchHouseholdDialog.java  "leave your current household?" confirmation
+  ui/ListUpdates.java            updates only the list rows that changed
 ```
 
-Profile, Lease Info and Log out are in the top-right menu.
+Bottom tabs: Household, Chat, Expenses, Chores, Grocery. Profile, Language, Lease Info
+and Log out are in the top-right menu (⋮).
 
 ## Chores calendar
 
 Select a date and add a weekly chore to create 1–52 dated assignments. Choose the
 first assignee; later weeks rotate in the order of the household's `memberIds` at
-creation time. Use Reassign to change an individual occurrence. Existing series
-are not automatically extended or reassigned if membership changes. Tick an assignment to
-mark it complete. Signed-in users need a profile with `householdId`, a household
+creation time. Use Reassign to change an individual occurrence. Series are not
+extended automatically. Tick an assignment to mark it complete. The whole screen
+scrolls, so on short screens the calendar moves out of the way of the list. Signed-in users need a profile with `householdId`, a household
 with members, and Firestore rules permitting household and chore access. Assignees
 are shown by name. If someone leaves the household, their upcoming unfinished chores
 are handed to the remaining members. Signed-out users are prompted to sign in.
@@ -48,9 +64,12 @@ are handed to the remaining members. Signed-out users are prompted to sign in.
 ## Household (landing screen)
 
 The app opens on the Household tab, which replaced the Matches tab. It shows your
-household's name, its join code (tap to copy) and its members. From there you can
+household's name, its join code (tap to copy) and its members. Tap a roommate's
+name to open a chat with them (your own name isn't tappable). From there you can
 **Find roommates** (opens the Matches screen), **Join with a code**, or **Create a new
-household**. Joining or creating moves you out of your current household.
+household**. Joining or creating moves you out of your current household, so the app
+first asks you to confirm, naming the household and its code. Entering the code of
+the household you're already in does nothing.
 **Leave household** takes you out without joining another one; if you were the last
 member, the household is deleted. Your upcoming chores go to the remaining members.
 
@@ -107,10 +126,10 @@ except `users`, where the document ID is the Firebase Auth user UID.
 
 | Collection | Purpose | Core fields |
 | --- | --- | --- |
-| `users/{uid}` | Profile and matching preferences | `displayName`, `email`, `householdId`, `budget`, `gender`, `sleepTime`, `cleanliness`, `smoking`, `pets` |
+| `users/{uid}` | Profile, matching preferences and chats this user deleted | `displayName`, `email`, `householdId`, `budget`, `gender`, `sleepTime`, `cleanliness`, `smoking`, `pets`, `hiddenChats{chatId: Timestamp}` |
 | `households/{householdId}` | Shared household membership | `name`, `createdBy`, `memberIds[]` |
-| `messages/{messageId}` | Chat messages. One-to-one chats set `chatId` (the two user IDs, sorted and joined with `_`) and `participantIds[]` | `chatId`, `participantIds[]`, `householdId`, `senderId`, `text`, `createdAt` |
-| `expenses/{expenseId}` | Shared bills and split metadata | `householdId`, `title`, `paidBy`, `amount`, `splitType`, `createdAt` |
+| `messages/{messageId}` | One-to-one chat messages. `chatId` is the two user IDs, sorted and joined with `_` | `chatId`, `participantIds[]`, `senderId`, `text`, `createdAt` |
+| `expenses/{expenseId}` | Shared bills, settlements and split metadata | `householdId`, `title`, `paidBy`, `amount`, `splitType`, `shares{uid: dollars}`, `createdBy`, `createdAt` |
 | `chores/{choreId}` | Assigned chores and due dates | `householdId`, `title`, `assignedTo`, `dueAt`, `completed` |
 | `groceries/{itemId}` | Shared grocery list | `householdId`, `name`, `addedBy`, `purchased`, `createdAt` |
 
@@ -121,11 +140,14 @@ The Java representations and canonical collection names live under
 
 ## Roommate matching
 
-The Matches screen reads `users/{authUid}` profiles from Firestore, excludes the
-signed-in user, and ranks candidates by the percentage of comparable preferences
-that match. Budget matches when values differ by at most 20% of the larger value;
-sleep time, cleanliness, smoking, and pets match when their values are equal
-(text comparisons ignore case). Missing preferences are excluded from the score,
+The Matches screen (Household → Find roommates) reads `users/{authUid}` profiles from
+Firestore, excludes the signed-in user, and ranks candidates by the percentage of
+comparable preferences that match. **Matching fields** chooses which fields count
+(budget, sleep time, cleanliness, smoking, pets, gender); the choice is remembered.
+Budget matches when values differ by at most 20% of the larger value; the other
+fields match when their values are equal (text comparisons ignore case). Gender is
+skipped when either person chose "Not shared". Tap a match to see which fields
+matched and to start a chat or invite them to your household. Missing preferences are excluded from the score,
 and candidates with no comparable preferences are omitted. Ties favor more
 compared fields, then name and document ID.
 
