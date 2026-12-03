@@ -12,10 +12,12 @@ import java.util.Set;
 /** Compares fields available on both profiles. */
 public final class MatchEngine {
     private MatchEngine() { }
+    public static final double BUDGET_TOLERANCE = 0.2;
     public static final List<String> MATCHING_FIELDS = Arrays.asList(
             "budget", "sleepTime", "cleanliness", "smoking", "pets", "gender");
 
     public static final class Result {
+        /** {@code name} is empty when the user hasn't set one; the screen shows a fallback. */
         public final String id, name;
         public final int matched, compared;
         public final Double budget;
@@ -44,7 +46,9 @@ public final class MatchEngine {
                 if (x >= 0 && y >= 0) {
                     candidateBudget = y;
                     compared++;
-                    if (y <= x) {
+                    // Two-way: budgets match when they differ by at most 20% of the larger one,
+                    // so both people see the same result for each other.
+                    if (Math.abs(x - y) <= Math.max(x, y) * BUDGET_TOLERANCE) {
                         matched++;
                         matchedFields.add("budget");
                     }
@@ -65,7 +69,7 @@ public final class MatchEngine {
             }
         }
         Object name = other.get("displayName");
-        return new Result(id, name instanceof String && !((String) name).trim().isEmpty() ? ((String) name).trim() : "Unnamed user", matched, compared, candidateBudget, matchedFields);
+        return new Result(id, name instanceof String && !((String) name).trim().isEmpty() ? ((String) name).trim() : "", matched, compared, candidateBudget, matchedFields);
     }
     public static void sort(List<Result> results) {
         results.sort(Comparator.comparingInt(Result::percentage).reversed()

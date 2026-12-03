@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:id="@+id/nav_matches" android:icon="@drawable/ic_people" android:title="@string/title_matches" />
+    <item android:id="@+id/nav_household" android:icon="@drawable/ic_home" android:title="@string/title_household" />
     <item android:id="@+id/nav_chat" android:icon="@drawable/ic_chat" android:title="@string/title_chat" />
     <item android:id="@+id/nav_expenses" android:icon="@drawable/ic_money" android:title="@string/title_expenses" />
     <item android:id="@+id/nav_chores" android:icon="@drawable/ic_calendar" android:title="@string/title_chores" />

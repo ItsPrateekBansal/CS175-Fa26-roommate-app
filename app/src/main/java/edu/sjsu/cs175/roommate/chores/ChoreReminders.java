@@ -22,6 +22,7 @@ import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
 import java.util.Date;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
 import edu.sjsu.cs175.roommate.MainActivity;
@@ -80,7 +81,10 @@ public final class ChoreReminders {
         PendingIntent doneIntent = PendingIntent.getBroadcast(context, id, done,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String due = DateFormat.format("EEE, MMM d", new Date(chore.dueMillis)).toString();
+        String due = ReminderPicker.isDueToday(chore, System.currentTimeMillis())
+                ? context.getString(R.string.reminder_today)
+                : DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEMMMd"),
+                        new Date(chore.dueMillis)).toString();
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_calendar)
                 .setContentTitle(context.getString(R.string.reminder_title, chore.title))
@@ -93,7 +97,6 @@ public final class ChoreReminders {
     }
 
     private static void createChannel(Context context) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
                 context.getString(R.string.reminder_channel), NotificationManager.IMPORTANCE_DEFAULT);
         channel.setDescription(context.getString(R.string.reminder_channel_description));

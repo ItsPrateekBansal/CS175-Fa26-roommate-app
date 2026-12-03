@@ -1,5 +1,6 @@
 package edu.sjsu.cs175.roommate.ui;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.content.Intent;
 import androidx.appcompat.app.AlertDialog;
 import androidx.annotation.NonNull;
@@ -19,6 +21,7 @@ import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -29,7 +32,11 @@ import edu.sjsu.cs175.roommate.matching.MatchEngine;
 public class MatchesFragment extends Fragment {
     private TextView status;
     private ListView list;
+    private static final String PREFS = "matches";
+    private static final String KEY_FIELDS = "enabled_fields";
     private Set<String> enabledFields = new LinkedHashSet<>(MatchEngine.MATCHING_FIELDS);
+    /** Rows the user opened, kept open while scrolling. */
+    private final Set<String> expandedIds = new HashSet<>();
     private String householdId;
 
     @Nullable @Override
@@ -40,7 +47,7 @@ public class MatchesFragment extends Fragment {
         root.setPadding(padding, padding, padding, padding);
         status = new TextView(requireContext());
         Button fieldsButton = new Button(requireContext());
-        fieldsButton.setText("Matching fields");
+        fieldsButton.setText(R.string.matches_fields_button);
         fieldsButton.setOnClickListener(v -> showMatchingFieldsDialog());
         list = new ListView(requireContext());
         root.addView(status);
@@ -51,18 +58,25 @@ public class MatchesFragment extends Fragment {
 
     @Override public void onViewCreated(@NonNull View view, @Nullable Bundle state) {
         super.onViewCreated(view, state);
+        // Remember the chosen fields between visits.
+        Set<String> saved = requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getStringSet(KEY_FIELDS, null);
+        if (saved != null && !saved.isEmpty()) {
+            enabledFields = new LinkedHashSet<>();
+            for (String f : MatchEngine.MATCHING_FIELDS) if (saved.contains(f)) enabledFields.add(f);
+        }
         loadMatches();
     }
 
     private void loadMatches() {
         FirebaseUser user = FirebaseAuth.getInstance().getCurrentUser();
-        if (user == null) { status.setText("Sign in to see roommate matches."); return; }
-        status.setText("Loading matches...");
+        if (user == null) { status.setText(R.string.matches_sign_in); return; }
+        status.setText(R.string.matches_loading);
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         db.collection("users").document(user.getUid()).get().addOnSuccessListener(profile -> {
             if (!isAdded() || getView() == null) return;
             Map<String, Object> mine = profile.getData();
-            if (mine == null) { status.setText("Create your profile to see matches."); return; }
+            if (mine == null) { status.setText(R.string.matches_need_profile); return; }
             householdId = value(mine.get("householdId"));
             db.collection("users").get().addOnSuccessListener(snapshot -> {
                 if (!isAdded() || getView() == null) return;
@@ -74,7 +88,7 @@ public class MatchesFragment extends Fragment {
                     if (result.compared > 0) results.add(result);
                 }
                 MatchEngine.sort(results);
-                status.setText(results.isEmpty() ? "No matches yet. Add profile preferences and check back." : "Matches based on shared profile fields:");
+                status.setText(results.isEmpty() ? R.string.matches_none : R.string.matches_header);
                 list.setAdapter(new MatchAdapter(results));
             }).addOnFailureListener(error -> showError());
         }).addOnFailureListener(error -> showError());
@@ -99,8 +113,8 @@ public class MatchesFragment extends Fragment {
             row.setPadding(0, padding / 2, 0, padding / 2);
 
             TextView summary = new TextView(requireContext());
-            summary.setText(result.name + " — " + result.percentage() + "% match ("
-                    + result.matched + "/" + result.compared + " fields)");
+            summary.setText(getResources().getQuantityString(R.plurals.match_summary, result.compared,
+                    nameOf(result), result.percentage(), result.matched, result.compared));
             summary.setTextSize(16);
             summary.setPadding(padding, padding, padding, padding);
             row.addView(summary);
@@ -108,7 +122,7 @@ public class MatchesFragment extends Fragment {
             LinearLayout details = new LinearLayout(requireContext());
             details.setOrientation(LinearLayout.VERTICAL);
             details.setPadding(padding * 2, 0, padding, padding);
-            details.setVisibility(View.GONE);
+            details.setVisibility(expandedIds.contains(result.id) ? View.VISIBLE : View.GONE);
 
             TextView matched = new TextView(requireContext());
             matched.setText(matchedFieldsText(result));
@@ -122,8 +136,11 @@ public class MatchesFragment extends Fragment {
             details.addView(action);
             row.addView(details);
 
-            summary.setOnClickListener(v -> details.setVisibility(
-                    details.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+            summary.setOnClickListener(v -> {
+                boolean open = details.getVisibility() != View.VISIBLE;
+                details.setVisibility(open ? View.VISIBLE : View.GONE);
+                if (open) expandedIds.add(result.id); else expandedIds.remove(result.id);
+            });
             return row;
         }
     }
@@ -159,13 +176,17 @@ public class MatchesFragment extends Fragment {
     private void openChat(MatchEngine.Result result) {
         Intent intent = new Intent(requireContext(), ChatActivity.class);
         intent.putExtra(ChatActivity.EXTRA_OTHER_UID, result.id);
-        intent.putExtra(ChatActivity.EXTRA_OTHER_NAME, result.name);
+        intent.putExtra(ChatActivity.EXTRA_OTHER_NAME, nameOf(result));
         boolean hasHousehold = householdId != null && !householdId.isEmpty();
         String draft = hasHousehold
-                ? getString(R.string.match_invite_draft, result.name, householdId)
-                : getString(R.string.match_start_chat_draft, result.name);
+                ? getString(R.string.match_invite_draft, nameOf(result), householdId)
+                : getString(R.string.match_start_chat_draft, nameOf(result));
         intent.putExtra(ChatActivity.EXTRA_DRAFT, draft);
         startActivity(intent);
+    }
+
+    private String nameOf(MatchEngine.Result result) {
+        return result.name.isEmpty() ? getString(R.string.unnamed_user) : result.name;
     }
 
     private static String value(Object value) {
@@ -173,26 +194,38 @@ public class MatchesFragment extends Fragment {
     }
 
     private void showMatchingFieldsDialog() {
-        String[] labels = {"Rent budget", "Sleep time", "Cleanliness", "Smoking", "Pets", "Gender"};
-        boolean[] checked = new boolean[MatchEngine.MATCHING_FIELDS.size()];
+        String[] labels = new String[MatchEngine.MATCHING_FIELDS.size()];
+        boolean[] checked = new boolean[labels.length];
         for (int i = 0; i < checked.length; i++) {
+            labels[i] = fieldLabel(MatchEngine.MATCHING_FIELDS.get(i));
             checked[i] = enabledFields.contains(MatchEngine.MATCHING_FIELDS.get(i));
         }
 
-        new AlertDialog.Builder(requireContext())
-                .setTitle("Match on these fields")
-                .setMultiChoiceItems(labels, checked, (dialog, which, isChecked) -> checked[which] = isChecked)
-                .setPositiveButton("Apply", (dialog, which) -> {
-                    enabledFields.clear();
-                    for (int i = 0; i < checked.length; i++) {
-                        if (checked[i]) enabledFields.add(MatchEngine.MATCHING_FIELDS.get(i));
-                    }
-                    loadMatches();
-                })
-                .setNegativeButton("Cancel", null)
-                .show();
+        AlertDialog dialog = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.matches_fields_title)
+                .setMultiChoiceItems(labels, checked, (d, which, isChecked) -> checked[which] = isChecked)
+                .setPositiveButton(R.string.action_apply, null)
+                .setNegativeButton(R.string.action_cancel, null)
+                .create();
+        dialog.setOnShowListener(unused -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            Set<String> chosen = new LinkedHashSet<>();
+            for (int i = 0; i < checked.length; i++) {
+                if (checked[i]) chosen.add(MatchEngine.MATCHING_FIELDS.get(i));
+            }
+            // With no fields there is nothing to compare, so don't allow it.
+            if (chosen.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.matches_choose_one, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            enabledFields = chosen;
+            requireContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putStringSet(KEY_FIELDS, new HashSet<>(chosen)).apply();
+            dialog.dismiss();
+            loadMatches();
+        }));
+        dialog.show();
     }
     private void showError() {
-        if (isAdded() && getView() != null) status.setText("Couldn't load matches. Check your connection or access permissions and try again.");
+        if (isAdded() && getView() != null) status.setText(R.string.matches_error);
     }
 }

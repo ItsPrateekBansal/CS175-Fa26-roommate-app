@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lease_dos_title">Haz</string>
+    <string-array name="lease_dos">
+        <item>Lee todo el contrato antes de firmarlo, incluidas las reglas sobre visitas, mascotas, estacionamiento y subarriendo.</item>
+        <item>Pide una copia firmada del contrato y guárdala en un lugar seguro.</item>
+        <item>Revisa la vivienda antes de mudarte. Toma fotos o video de cada cuarto y anota por escrito los daños que ya existan.</item>
+        <item>Confirma quién paga cada servicio y cómo se divide la renta si firman varios compañeros.</item>
+        <item>Paga la renta de una forma que deje registro (transferencia, cheque, app) y guarda los recibos.</item>
+        <item>Pide las reparaciones por escrito (correo o mensaje) y guarda copias.</item>
+        <item>Contrata un seguro de inquilino. Suele ser barato y cubre tus pertenencias.</item>
+        <item>Avisa por escrito antes de mudarte, como exige tu contrato.</item>
+    </string-array>
+
+    <string name="lease_donts_title">No hagas</string>
+    <string-array name="lease_donts">
+        <item>No firmes un contrato con espacios en blanco ni con promesas verbales que no estén por escrito.</item>
+        <item>No pagues el depósito ni la renta en efectivo sin un recibo firmado.</item>
+        <item>No retengas la renta por reparaciones a menos que sepas que las reglas locales lo permiten.</item>
+        <item>No subarriendes ni añadas un compañero sin revisar el contrato y obtener permiso.</item>
+        <item>No hagas cambios como pintar o poner cerraduras nuevas sin aprobación por escrito.</item>
+        <item>No te vayas sin devolver las llaves y pedir una inspección de salida.</item>
+    </string-array>
+
+    <string name="lease_rights_title">Derechos básicos del inquilino</string>
+    <string-array name="lease_rights">
+        <item>Una vivienda segura y habitable: calefacción, plomería y electricidad que funcionen, sin peligros graves.</item>
+        <item>Privacidad: en la mayoría de los lugares el propietario debe avisar con tiempo razonable (a menudo 24 horas por escrito) antes de entrar, salvo emergencias.</item>
+        <item>La devolución de tu depósito al mudarte, menos los costos detallados por daños más allá del desgaste normal. Muchos estados fijan un plazo (California: 21 días).</item>
+        <item>Vivienda justa: el propietario no puede negarse a rentarte ni tratarte distinto por raza, religión, sexo, discapacidad, origen nacional, situación familiar u otras características protegidas.</item>
+        <item>Protección contra represalias por pedir reparaciones o denunciar infracciones del código.</item>
+        <item>Aviso adecuado y un proceso judicial antes de un desalojo. El propietario no puede dejarte fuera ni sacar tus cosas por su cuenta.</item>
+    </string-array>
+
+    <string name="lease_roommates_title">Vivir con compañeros</string>
+    <string-array name="lease_roommates">
+        <item>Si todos firman un mismo contrato, cada uno puede ser responsable de la renta completa si alguien deja de pagar.</item>
+        <item>Acuerden pronto la división de la renta, las cuentas, las tareas, las visitas y las horas de silencio. Un breve acuerdo escrito entre compañeros ayuda.</item>
+        <item>Usen las pestañas de Gastos y Tareas para que los gastos compartidos y las tareas sean justos y queden registrados.</item>
+    </string-array>
+
+    <string name="lease_disclaimer">Solo información general, no es asesoría legal. Las reglas cambian según el estado y la ciudad. Para problemas concretos, contacta a la oficina de vivienda de tu campus, a un grupo local de derechos de inquilinos o a asistencia legal.</string>
+</resources>

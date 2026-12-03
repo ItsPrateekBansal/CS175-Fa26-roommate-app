@@ -118,8 +118,15 @@ public class AddExpenseActivity extends AppCompatActivity {
         }
         long each = total / memberIds.size();
         binding.equalPreview.setVisibility(View.VISIBLE);
-        binding.equalPreview.setText(getString(R.string.equal_preview,
-                MONEY.format(BalanceCalculator.toDollars(each)), memberIds.size()));
+        if (total % memberIds.size() == 0) {
+            binding.equalPreview.setText(getResources().getQuantityString(R.plurals.equal_preview,
+                    memberIds.size(), MONEY.format(BalanceCalculator.toDollars(each)), memberIds.size()));
+        } else {
+            // Leftover cents mean some people pay one cent more.
+            binding.equalPreview.setText(getResources().getQuantityString(R.plurals.equal_preview_range,
+                    memberIds.size(), MONEY.format(BalanceCalculator.toDollars(each)),
+                    MONEY.format(BalanceCalculator.toDollars(each + 1)), memberIds.size()));
+        }
     }
 
     private void save() {
@@ -161,6 +168,7 @@ public class AddExpenseActivity extends AppCompatActivity {
         expense.setSplitType(custom ? SPLIT_CUSTOM : SPLIT_EQUAL);
         expense.setShares(shares);
         expense.setCreatedAt(Timestamp.now());
+        expense.setCreatedBy(FirebaseAuth.getInstance().getUid());
 
         binding.saveButton.setEnabled(false);
         binding.progress.setVisibility(View.VISIBLE);

@@ -25,6 +25,15 @@ public final class ReminderPicker {
         }
     }
 
+    /** True if the item is due on the same calendar day as {@code nowMillis}. */
+    public static boolean isDueToday(Item item, long nowMillis) {
+        Calendar a = Calendar.getInstance(), b = Calendar.getInstance();
+        a.setTimeInMillis(item.dueMillis);
+        b.setTimeInMillis(nowMillis);
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR)
+                && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
+    }
+
     /** Items for {@code uid} due from the start of today up to {@link #WINDOW_DAYS} days ahead, soonest first. */
     public static List<Item> dueSoon(List<Item> items, String uid, long nowMillis) {
         Calendar day = Calendar.getInstance();

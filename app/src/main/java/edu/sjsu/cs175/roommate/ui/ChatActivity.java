@@ -24,6 +24,7 @@ import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QuerySnapshot;
+import com.google.firebase.firestore.Source;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -31,9 +32,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import edu.sjsu.cs175.roommate.R;
 import edu.sjsu.cs175.roommate.chat.ChatIds;
+import edu.sjsu.cs175.roommate.chat.ChatNotifier;
+import edu.sjsu.cs175.roommate.chat.HiddenChats;
 import edu.sjsu.cs175.roommate.data.FirestoreSchema;
 import edu.sjsu.cs175.roommate.data.model.Message;
 import edu.sjsu.cs175.roommate.databinding.ActivityChatBinding;
@@ -52,6 +56,9 @@ public class ChatActivity extends AppCompatActivity {
     private String otherUid;
     private String chatId;
     private ListenerRegistration listener;
+    /** Messages at or before this time were deleted by this user (see HiddenChats). */
+    private Map<String, Long> hidden = new HashMap<>();
+    private QuerySnapshot lastSnapshot;
     private final MessageAdapter adapter = new MessageAdapter();
 
     @Override
@@ -83,6 +90,27 @@ public class ChatActivity extends AppCompatActivity {
             binding.messageInput.setSelection(binding.messageInput.length());
         }
         binding.sendButton.setOnClickListener(v -> send());
+
+        db.collection(FirestoreSchema.USERS).document(user.getUid()).get()
+                .addOnSuccessListener(me -> {
+                    hidden = HiddenChats.read(me);
+                    if (lastSnapshot != null) onMessages(lastSnapshot, null);
+                });
+        // Only the server can say a profile is really gone.
+        db.collection(FirestoreSchema.USERS).document(otherUid).get(Source.SERVER)
+                .addOnSuccessListener(other -> {
+                    if (!other.exists()) showDeletedUser();
+                });
+    }
+
+    /** The other person deleted their account: show that and stop new messages. */
+    private void showDeletedUser() {
+        setTitle(R.string.deleted_user);
+        binding.messageInput.setText(null);
+        // The hint belongs to the outer layout; setting it on the field would overlap.
+        binding.messageLayout.setHint(getString(R.string.chat_user_deleted));
+        binding.messageLayout.setEnabled(false);
+        binding.sendButton.setEnabled(false);
     }
 
     @Override
@@ -93,12 +121,18 @@ public class ChatActivity extends AppCompatActivity {
                 .whereEqualTo("chatId", chatId)
                 .whereArrayContains("participantIds", user.getUid())
                 .addSnapshotListener(this::onMessages);
+        ChatNotifier.setOpenChat(chatId);
+        ChatNotifier.onScreenStarted(this);
     }
 
     @Override
     protected void onStop() {
         if (listener != null) listener.remove();
         listener = null;
+        if (chatId != null) {
+            ChatNotifier.setOpenChat(null);
+            ChatNotifier.onScreenStopped();
+        }
         super.onStop();
     }
 
@@ -107,18 +141,30 @@ public class ChatActivity extends AppCompatActivity {
             Toast.makeText(this, R.string.error_chat_load, Toast.LENGTH_LONG).show();
             return;
         }
-        List<Message> messages = new ArrayList<>();
+        lastSnapshot = snapshot;
+        List<Row> messages = new ArrayList<>();
         for (DocumentSnapshot doc : snapshot.getDocuments()) {
             Message m = doc.toObject(Message.class,
                     DocumentSnapshot.ServerTimestampBehavior.ESTIMATE);
-            if (m != null && m.getText() != null) messages.add(m);
+            if (m == null || m.getText() == null) continue;
+            if (m.getCreatedAt() != null && HiddenChats.isHidden(hidden, chatId,
+                    m.getCreatedAt().toDate().getTime())) continue;
+            messages.add(new Row(doc.getId(), m));
         }
         // Sorted here so the query needs no composite index.
-        messages.sort(Comparator.comparing(Message::getCreatedAt,
+        messages.sort(Comparator.comparing((Row r) -> r.message.getCreatedAt(),
                 Comparator.nullsLast(Comparator.naturalOrder())));
         adapter.submit(messages);
         binding.emptyText.setVisibility(messages.isEmpty() ? View.VISIBLE : View.GONE);
-        if (!messages.isEmpty()) binding.messageList.scrollToPosition(messages.size() - 1);
+        if (!messages.isEmpty()) {
+            binding.messageList.scrollToPosition(messages.size() - 1);
+            Message newest = messages.get(messages.size() - 1).message;
+            if (newest.getCreatedAt() != null) {
+                // Everything on screen has been read: no notifications for it.
+                ChatNotifier.markSeen(this, user.getUid(), chatId,
+                        newest.getCreatedAt().toDate().getTime());
+            }
+        }
     }
 
     private void send() {
@@ -144,13 +190,24 @@ public class ChatActivity extends AppCompatActivity {
         return true;
     }
 
-    private final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
-        private final List<Message> messages = new ArrayList<>();
+    /** A message plus its Firestore document ID. */
+    private static final class Row {
+        final String id;
+        final Message message;
 
-        void submit(List<Message> newMessages) {
-            messages.clear();
-            messages.addAll(newMessages);
-            notifyDataSetChanged();
+        Row(String id, Message message) {
+            this.id = id;
+            this.message = message;
+        }
+    }
+
+    private final class MessageAdapter extends RecyclerView.Adapter<MessageAdapter.Holder> {
+        private final List<Row> messages = new ArrayList<>();
+
+        void submit(List<Row> newMessages) {
+            // Text never changes; only the time does once the server confirms it.
+            ListUpdates.replace(this, messages, newMessages, (a, b) -> a.id.equals(b.id),
+                    (a, b) -> Objects.equals(a.message.getCreatedAt(), b.message.getCreatedAt()));
         }
 
         @NonNull
@@ -162,7 +219,7 @@ public class ChatActivity extends AppCompatActivity {
 
         @Override
         public void onBindViewHolder(@NonNull Holder holder, int position) {
-            Message m = messages.get(position);
+            Message m = messages.get(position).message;
             boolean mine = user.getUid().equals(m.getSenderId());
             ItemMessageBinding b = holder.binding;
 
@@ -178,6 +235,15 @@ public class ChatActivity extends AppCompatActivity {
             b.row.setGravity(gravity);
             ((LinearLayout.LayoutParams) b.messageText.getLayoutParams()).gravity = gravity;
             ((LinearLayout.LayoutParams) b.timeText.getLayoutParams()).gravity = gravity;
+        }
+
+        @Override
+        public void onViewAttachedToWindow(@NonNull Holder holder) {
+            super.onViewAttachedToWindow(holder);
+            // Long-press selects text (with Copy). A recycled row loses that until
+            // the view is re-enabled, a known Android quirk.
+            holder.binding.messageText.setEnabled(false);
+            holder.binding.messageText.setEnabled(true);
         }
 
         @Override

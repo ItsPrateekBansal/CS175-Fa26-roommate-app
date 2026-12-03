@@ -33,13 +33,13 @@
     <string name="profile_saved">Profile saved</string>
     <string name="profile_required">Please save your profile first</string>
 
-    <!-- Stored in Firestore as-is. Keep in sync with ProfileActivity constants. -->
-    <string name="sleep_early" translatable="false">Early bird</string>
-    <string name="sleep_night" translatable="false">Night owl</string>
-    <string name="sleep_flexible" translatable="false">Flexible</string>
-    <string name="clean_very_tidy" translatable="false">Very tidy</string>
-    <string name="clean_average" translatable="false">Average</string>
-    <string name="clean_relaxed" translatable="false">Relaxed</string>
+    <!-- Labels only. The values saved to Firestore are the English constants in ProfileActivity. -->
+    <string name="sleep_early">Early bird</string>
+    <string name="sleep_night">Night owl</string>
+    <string name="sleep_flexible">Flexible</string>
+    <string name="clean_very_tidy">Very tidy</string>
+    <string name="clean_average">Average</string>
+    <string name="clean_relaxed">Relaxed</string>
 
     <string name="error_email">Enter a valid email</string>
     <string name="error_password">Password must be at least 6 characters</string>
@@ -84,7 +84,10 @@
     <string name="hint_amount">Total amount ($)</string>
     <string name="hint_paid_by">Paid by</string>
     <string name="label_split">How to split</string>
-    <string name="equal_preview">%1$s each, %2$d people</string>
+    <plurals name="equal_preview">
+        <item quantity="one">%1$s each, %2$d person</item>
+        <item quantity="other">%1$s each, %2$d people</item>
+    </plurals>
     <string name="save_expense">Save expense</string>
     <string name="error_amount">Enter a valid amount</string>
     <string name="error_split_total">Shares add up to %1$s, but the total is %2$s</string>
@@ -97,10 +100,6 @@
     <string name="error_grocery_load">Couldn\'t load the grocery list. Check your connection and try again.</string>
 
     <!-- Chat -->
-    <string name="chat_pick_match">Pick a match to start chatting:</string>
-    <string name="chat_no_matches">No matches yet. Fill in your profile preferences and check back.</string>
-    <string name="chat_need_profile">Create your profile to chat with matches.</string>
-    <string name="chat_contact_row">%1$s · %2$d%% match</string>
     <string name="chat_empty">No messages yet. Say hi!</string>
     <string name="hint_message">Message</string>
     <string name="action_send">Send</string>
@@ -128,4 +127,117 @@
     <string name="reminder_mark_done">Mark done</string>
     <string name="reminder_marked_done">Chore marked as done</string>
     <string name="reminder_mark_failed">Couldn\'t mark the chore as done. Try again in the app.</string>
+
+    <!-- Household screen -->
+    <string name="title_household">Household</string>
+    <string name="household_members">Members</string>
+    <string name="member_you">%1$s (you)</string>
+    <string name="household_none">You\'re not in a household yet. Find roommates, join one with a code from a roommate, or create your own.</string>
+    <string name="find_roommates">Find roommates</string>
+    <string name="join_with_code">Join with a code</string>
+    <string name="create_new_household">Create a new household</string>
+    <string name="create_household_body">You\'ll get a code to share with your roommates.</string>
+    <string name="household_joined">Joined household</string>
+    <string name="error_household_load">Couldn\'t load your household. Check your connection.</string>
+    <string name="unnamed_user">Unnamed user</string>
+
+    <!-- Chat list and notifications -->
+    <string name="chat_none_yet">No chats yet. Pick a match to start chatting.</string>
+    <string name="chat_you_prefix">You: %1$s</string>
+    <string name="chat_channel">Chat messages</string>
+    <string name="chat_channel_description">New messages from your roommates and matches</string>
+    <plurals name="chat_notification_many">
+        <item quantity="one">%1$d new message · %2$s</item>
+        <item quantity="other">%1$d new messages · %2$s</item>
+    </plurals>
+    <!-- Bug fixes -->
+    <string name="grocery_deleted">Deleted %1$s</string>
+    <string name="undo">Undo</string>
+    <string name="reminder_today">today</string>
+    <string name="settle_up">Settle up</string>
+    <string name="settle_record">Record payment</string>
+    <string name="settle_confirm">Record that %1$s paid %2$s %3$s? This clears that balance.</string>
+    <string name="settlement_title">Settled up</string>
+    <string name="settlement_subtitle">%1$s paid %2$s · %3$s</string>
+    <string name="delete_not_yours">Only the person who added this can delete it</string>
+    <plurals name="equal_preview_range">
+        <item quantity="one">%1$s–%2$s each, %3$d person</item>
+        <item quantity="other">%1$s–%2$s each, %3$d people</item>
+    </plurals>
+    <string name="error_join_failed">Couldn\'t join. Check your connection and try again.</string>
+    <!-- Common -->
+    <string name="action_cancel">Cancel</string>
+    <string name="action_apply">Apply</string>
+    <string name="you_lowercase">you</string>
+
+    <!-- Chores calendar -->
+    <string name="chores_add_weekly">Add weekly chore</string>
+    <string name="chores_sign_in">Sign in to use shared chores.</string>
+    <string name="chores_loading">Loading household…</string>
+    <string name="chores_need_household">Join a household to use shared chores.</string>
+    <string name="chores_no_members">This household has no members to assign chores to.</string>
+    <string name="chores_for_date">Chores for %1$s</string>
+    <string name="chores_none_on_date">No chores on this date.</string>
+    <string name="chores_error">Couldn\'t load or save chores. Check your connection and try again.</string>
+    <string name="chore_row">%1$s — %2$s</string>
+    <string name="chore_reassign">Reassign</string>
+    <string name="chore_assign_title">Assign this occurrence</string>
+    <string name="chore_dialog_title">Weekly chore</string>
+    <string name="chore_dialog_message">Starts on the selected date and rotates through household members each week.</string>
+    <string name="chore_name_hint">Chore name</string>
+    <string name="chore_name_error">Enter a chore name</string>
+    <string name="chore_weeks_hint">Number of weeks (%1$d–%2$d)</string>
+    <string name="chore_weeks_error">Enter a number from %1$d to %2$d</string>
+    <string name="chore_first_assignee">First week\'s assignee</string>
+    <string name="unassigned">Unassigned</string>
+
+    <!-- Matches -->
+    <string name="matches_fields_button">Matching fields</string>
+    <string name="matches_fields_title">Match on these fields</string>
+    <string name="matches_choose_one">Choose at least one field</string>
+    <string name="matches_sign_in">Sign in to see roommate matches.</string>
+    <string name="matches_loading">Loading matches…</string>
+    <string name="matches_need_profile">Create your profile to see matches.</string>
+    <string name="matches_none">No matches yet. Add profile preferences and check back.</string>
+    <string name="matches_header">Matches based on shared profile fields:</string>
+    <string name="matches_error">Couldn\'t load matches. Check your connection and try again.</string>
+    <plurals name="match_summary">
+        <item quantity="one">%1$s — %2$d%% match (%3$d/%4$d field)</item>
+        <item quantity="other">%1$s — %2$d%% match (%3$d/%4$d fields)</item>
+    </plurals>
+
+    <!-- Lease info -->
+    <string name="lease_bullet">•  %1$s</string>
+    <!-- Leave household -->
+    <string name="leave_household">Leave household</string>
+    <string name="leave_household_title">Leave household?</string>
+    <string name="leave_household_message">You\'ll leave %1$s. Your roommates keep it, and your upcoming chores go to them.</string>
+    <string name="leave_household_last">You\'re the only member, so %1$s will be deleted.</string>
+    <string name="action_leave">Leave</string>
+    <string name="household_left">You left the household</string>
+    <string name="grocery_need_household">Join or create a household on the Household tab to share a grocery list.</string>
+    <!-- Deleting chats -->
+    <string name="chat_delete_title">Delete chat?</string>
+    <string name="chat_delete_message">Your chat with %1$s will be removed from your list. They keep their copy, and new messages will show up again.</string>
+    <string name="deleted_user">Deleted user</string>
+    <string name="chat_user_deleted">This user deleted their account</string>
+    <string name="chat_hint_delete">Long-press a chat to delete it.</string>
+    <!-- Switching households -->
+    <string name="switch_household_title">Leave your current household?</string>
+    <string name="switch_household_join">You\'re in \"%1$s\" (code %2$s). Joining another household will remove you from it.</string>
+    <string name="switch_household_create">You\'re in \"%1$s\" (code %2$s). Creating a new household will remove you from it.</string>
+    <string name="switch_household_last">You\'re its only member, so it will be deleted.</string>
+    <string name="switch_household_join_button">Leave and join</string>
+    <string name="switch_household_create_button">Leave and create</string>
+    <string name="already_in_household">You\'re already in this household</string>
+    <!-- Household members -->
+    <string name="member_row">•  %1$s</string>
+    <string name="household_tap_to_chat">Tap a roommate to chat.</string>
+    <string name="chat_with">Chat with %1$s</string>
+    <!-- Language -->
+    <string name="action_language">Language</string>
+    <string name="language_system">System default</string>
+    <!-- Each language is named in itself, so these are never translated. -->
+    <string name="language_english" translatable="false">English</string>
+    <string name="language_spanish" translatable="false">Español</string>
 </resources>

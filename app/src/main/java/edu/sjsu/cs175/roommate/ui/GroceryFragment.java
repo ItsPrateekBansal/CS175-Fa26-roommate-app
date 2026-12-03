@@ -15,8 +15,11 @@ import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.snackbar.Snackbar;
+
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
 import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
@@ -28,6 +31,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import edu.sjsu.cs175.roommate.R;
 import edu.sjsu.cs175.roommate.data.FirestoreSchema;
@@ -76,22 +80,23 @@ public class GroceryFragment extends Fragment {
             showStatus(getString(R.string.error_signed_out));
             return;
         }
-        HouseholdRepository.ensureHousehold(user.getUid(), new HouseholdRepository.Callback() {
-            @Override
-            public void onHousehold(@NonNull String id) {
-                if (binding == null) return;
-                householdId = id;
-                setInputEnabled(true);
-                listen();
-            }
-
-            @Override
-            public void onError(@NonNull Exception e) {
-                if (binding == null) return;
-                binding.progress.setVisibility(View.GONE);
-                showStatus(getString(R.string.error_grocery_load));
-            }
-        });
+        HouseholdRepository.householdIdOf(user.getUid())
+                .addOnSuccessListener(id -> {
+                    if (binding == null) return;
+                    if (id == null) {
+                        binding.progress.setVisibility(View.GONE);
+                        showStatus(getString(R.string.grocery_need_household));
+                        return;
+                    }
+                    householdId = id;
+                    setInputEnabled(true);
+                    listen();
+                })
+                .addOnFailureListener(e -> {
+                    if (binding == null) return;
+                    binding.progress.setVisibility(View.GONE);
+                    showStatus(getString(R.string.error_grocery_load));
+                });
     }
 
     private void listen() {
@@ -153,8 +158,22 @@ public class GroceryFragment extends Fragment {
     }
 
     private void delete(Row row) {
-        db.collection(FirestoreSchema.GROCERIES).document(row.id).delete()
-                .addOnFailureListener(e -> toast(R.string.error_generic));
+        DocumentReference ref = db.collection(FirestoreSchema.GROCERIES).document(row.id);
+        // Keep a copy so Undo can put it back with the same ID and timestamp.
+        Map<String, Object> copy = new HashMap<>();
+        copy.put("householdId", row.item.getHouseholdId());
+        copy.put("name", row.item.getName());
+        copy.put("addedBy", row.item.getAddedBy());
+        copy.put("purchased", row.purchased());
+        copy.put("createdAt", row.item.getCreatedAt() != null
+                ? row.item.getCreatedAt() : FieldValue.serverTimestamp());
+        ref.delete().addOnFailureListener(e -> toast(R.string.error_generic));
+        if (binding == null) return;
+        Snackbar.make(binding.getRoot(), getString(R.string.grocery_deleted, row.item.getName()),
+                        Snackbar.LENGTH_LONG)
+                .setAction(R.string.undo, v -> ref.set(copy)
+                        .addOnFailureListener(e -> toast(R.string.error_generic)))
+                .show();
     }
 
     private void setInputEnabled(boolean enabled) {
@@ -197,9 +216,9 @@ public class GroceryFragment extends Fragment {
         private final List<Row> rows = new ArrayList<>();
 
         void submit(List<Row> newRows) {
-            rows.clear();
-            rows.addAll(newRows);
-            notifyDataSetChanged();
+            ListUpdates.replace(this, rows, newRows, (a, b) -> a.id.equals(b.id),
+                    (a, b) -> a.purchased() == b.purchased()
+                            && Objects.equals(a.item.getName(), b.item.getName()));
         }
 
         @NonNull
