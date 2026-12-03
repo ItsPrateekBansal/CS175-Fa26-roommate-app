@@ -37,6 +37,15 @@
             android:text="@string/find_roommates" />
     </LinearLayout>
 
+    <TextView
+        android:id="@+id/delete_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
+        android:text="@string/chat_hint_delete"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:visibility="gone" />
+
     <ListView
         android:id="@+id/contact_list"
         android:layout_width="match_parent"

@@ -12,7 +12,10 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.util.TypedValue;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
@@ -27,6 +30,7 @@ import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.ListenerRegistration;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 import edu.sjsu.cs175.roommate.R;
@@ -43,6 +47,8 @@ public class HouseholdFragment extends Fragment {
     private String uid;
     private String householdId;
     private String displayName;
+    /** The household as last loaded, used by the Leave dialog. */
+    private DocumentSnapshot household;
     private ListenerRegistration userListener;
     private ListenerRegistration householdListener;
 
@@ -64,6 +70,7 @@ public class HouseholdFragment extends Fragment {
                 startActivity(new Intent(requireContext(), MatchesActivity.class)));
         binding.joinButton.setOnClickListener(v -> promptJoin());
         binding.createButton.setOnClickListener(v -> confirmCreate());
+        binding.leaveButton.setOnClickListener(v -> confirmLeave());
         binding.householdCode.setOnClickListener(v -> copyCode());
 
         if (uid == null) {
@@ -106,6 +113,7 @@ public class HouseholdFragment extends Fragment {
                         showNoHousehold();
                         return;
                     }
+                    this.household = doc;
                     binding.progress.setVisibility(View.GONE);
                     binding.noHouseholdText.setVisibility(View.GONE);
                     binding.contentGroup.setVisibility(View.VISIBLE);
@@ -117,7 +125,8 @@ public class HouseholdFragment extends Fragment {
 
     private void loadMembers(List<String> memberIds) {
         if (memberIds == null || memberIds.isEmpty()) {
-            binding.memberList.setText(null);
+            binding.memberList.removeAllViews();
+            binding.memberHint.setVisibility(View.GONE);
             return;
         }
         List<String> ids = memberIds.size() > 30 ? memberIds.subList(0, 30) : memberIds;
@@ -125,19 +134,51 @@ public class HouseholdFragment extends Fragment {
                 .get()
                 .addOnSuccessListener(result -> {
                     if (binding == null) return;
-                    StringBuilder text = new StringBuilder();
-                    for (DocumentSnapshot u : result.getDocuments()) {
-                        String name = u.getString("displayName");
-                        if (name == null) name = getString(R.string.unnamed_user);
-                        if (u.getId().equals(uid)) name = getString(R.string.member_you, name);
-                        if (text.length() > 0) text.append('\n');
-                        text.append("• ").append(name);
-                    }
-                    binding.memberList.setText(text);
+                    List<DocumentSnapshot> members = new ArrayList<>(result.getDocuments());
+                    // You first, then everyone else by name.
+                    members.sort(Comparator.comparing((DocumentSnapshot u) -> !u.getId().equals(uid))
+                            .thenComparing(u -> nameOf(u), String.CASE_INSENSITIVE_ORDER));
+                    binding.memberList.removeAllViews();
+                    for (DocumentSnapshot u : members) addMemberRow(u);
+                    binding.memberHint.setVisibility(members.size() > 1 ? View.VISIBLE : View.GONE);
                 });
     }
 
+    /** A member's name. Tapping a roommate (not yourself) opens a chat with them. */
+    private void addMemberRow(DocumentSnapshot member) {
+        TextView row = new TextView(requireContext());
+        row.setTextSize(16);
+        int pad = (int) (10 * getResources().getDisplayMetrics().density);
+        row.setPadding(0, pad, 0, pad);
+        String name = nameOf(member);
+        if (member.getId().equals(uid)) {
+            row.setText(getString(R.string.member_row, getString(R.string.member_you, name)));
+        } else {
+            row.setText(getString(R.string.member_row, name));
+            row.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_chat, 0);
+            row.setContentDescription(getString(R.string.chat_with, name));
+            TypedValue ripple = new TypedValue();
+            requireContext().getTheme().resolveAttribute(
+                    android.R.attr.selectableItemBackground, ripple, true);
+            row.setBackgroundResource(ripple.resourceId);
+            row.setOnClickListener(v -> {
+                Intent intent = new Intent(requireContext(), ChatActivity.class);
+                intent.putExtra(ChatActivity.EXTRA_OTHER_UID, member.getId());
+                intent.putExtra(ChatActivity.EXTRA_OTHER_NAME, name);
+                startActivity(intent);
+            });
+        }
+        binding.memberList.addView(row, new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    private String nameOf(DocumentSnapshot member) {
+        String name = member.getString("displayName");
+        return TextUtils.isEmpty(name) ? getString(R.string.unnamed_user) : name;
+    }
+
     private void showNoHousehold() {
+        household = null;
         binding.progress.setVisibility(View.GONE);
         binding.contentGroup.setVisibility(View.GONE);
         binding.noHouseholdText.setVisibility(View.VISIBLE);
@@ -155,37 +196,72 @@ public class HouseholdFragment extends Fragment {
 
         new MaterialAlertDialogBuilder(context)
                 .setTitle(R.string.join_with_code)
-                .setMessage(TextUtils.isEmpty(householdId) ? null : getString(R.string.join_leaves_current))
                 .setView(box)
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.join_household, (d, w) -> {
                     String code = input.getText().toString().trim();
                     if (code.isEmpty()) return;
-                    binding.progress.setVisibility(View.VISIBLE);
-                    HouseholdRepository.join(uid, code)
-                            .addOnSuccessListener(id -> toast(R.string.household_joined))
-                            .addOnFailureListener(e -> {
-                                if (binding != null) binding.progress.setVisibility(View.GONE);
-                                toast(e instanceof IllegalArgumentException
-                                        ? R.string.error_bad_code : R.string.error_generic);
-                            });
+                    if (code.equals(householdId)) {
+                        toast(R.string.already_in_household);
+                        return;
+                    }
+                    SwitchHouseholdDialog.confirm(context, householdId, true, () -> join(code));
                 })
                 .show();
     }
 
+    private void join(String code) {
+        if (binding == null) return;
+        binding.progress.setVisibility(View.VISIBLE);
+        HouseholdRepository.join(uid, code)
+                .addOnSuccessListener(id -> toast(R.string.household_joined))
+                .addOnFailureListener(e -> {
+                    if (binding != null) binding.progress.setVisibility(View.GONE);
+                    toast(e instanceof IllegalArgumentException
+                            ? R.string.error_bad_code : R.string.error_generic);
+                });
+    }
+
     private void confirmCreate() {
+        if (!TextUtils.isEmpty(householdId)) {
+            SwitchHouseholdDialog.confirm(requireContext(), householdId, false, this::create);
+            return;
+        }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.create_new_household)
-                .setMessage(TextUtils.isEmpty(householdId)
-                        ? getString(R.string.create_household_body)
-                        : getString(R.string.create_leaves_current))
+                .setMessage(R.string.create_household_body)
                 .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.create_household, (d, w) -> {
-                    String name = TextUtils.isEmpty(displayName)
-                            ? getString(R.string.default_household_name)
-                            : getString(R.string.household_name_for, displayName);
+                .setPositiveButton(R.string.create_household, (d, w) -> create())
+                .show();
+    }
+
+    private void create() {
+        if (binding == null) return;
+        String name = TextUtils.isEmpty(displayName)
+                ? getString(R.string.default_household_name)
+                : getString(R.string.household_name_for, displayName);
+        binding.progress.setVisibility(View.VISIBLE);
+        HouseholdRepository.create(uid, name)
+                .addOnFailureListener(e -> {
+                    if (binding != null) binding.progress.setVisibility(View.GONE);
+                    toast(R.string.error_generic);
+                });
+    }
+
+    private void confirmLeave() {
+        if (household == null) return;
+        String name = household.getString("name");
+        if (TextUtils.isEmpty(name)) name = getString(R.string.title_household);
+        boolean last = HouseholdRepository.isLastMember(household, uid);
+        new MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.leave_household_title)
+                .setMessage(getString(last ? R.string.leave_household_last
+                        : R.string.leave_household_message, name))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.action_leave, (d, w) -> {
                     binding.progress.setVisibility(View.VISIBLE);
-                    HouseholdRepository.create(uid, name)
+                    HouseholdRepository.leave(uid)
+                            .addOnSuccessListener(unused -> toast(R.string.household_left))
                             .addOnFailureListener(e -> {
                                 if (binding != null) binding.progress.setVisibility(View.GONE);
                                 toast(R.string.error_generic);

@@ -48,12 +48,29 @@
                 android:textStyle="bold" />
 
             <TextView
+                android:id="@+id/member_hint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/household_tap_to_chat"
+                android:textAppearance="?attr/textAppearanceBodySmall"
+                android:visibility="gone" />
+
+            <!-- One row per member; filled in code. -->
+            <LinearLayout
                 android:id="@+id/member_list"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:lineSpacingExtra="6dp"
-                android:textSize="16sp" />
+                android:orientation="vertical" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/leave_button"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/leave_household"
+                android:textColor="?attr/colorError" />
         </LinearLayout>
 
         <!-- No household yet -->

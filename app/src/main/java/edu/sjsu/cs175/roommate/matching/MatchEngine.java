@@ -17,6 +17,7 @@ public final class MatchEngine {
             "budget", "sleepTime", "cleanliness", "smoking", "pets", "gender");
 
     public static final class Result {
+        /** {@code name} is empty when the user hasn't set one; the screen shows a fallback. */
         public final String id, name;
         public final int matched, compared;
         public final Double budget;
@@ -68,7 +69,7 @@ public final class MatchEngine {
             }
         }
         Object name = other.get("displayName");
-        return new Result(id, name instanceof String && !((String) name).trim().isEmpty() ? ((String) name).trim() : "Unnamed user", matched, compared, candidateBudget, matchedFields);
+        return new Result(id, name instanceof String && !((String) name).trim().isEmpty() ? ((String) name).trim() : "", matched, compared, candidateBudget, matchedFields);
     }
     public static void sort(List<Result> results) {
         results.sort(Comparator.comparingInt(Result::percentage).reversed()

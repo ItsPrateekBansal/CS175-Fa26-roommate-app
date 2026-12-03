@@ -11,9 +11,12 @@ import android.view.MenuItem;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.content.ContextCompat;
+import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.firebase.auth.FirebaseAuth;
 
 import edu.sjsu.cs175.roommate.auth.LoginActivity;
@@ -135,6 +138,30 @@ public class MainActivity extends AppCompatActivity {
         return R.string.title_household;
     }
 
+    /**
+     * Lets the user pick the app's language. "System default" follows the phone.
+     * AppCompat saves the choice and recreates the screen in the new language.
+     */
+    private void chooseLanguage() {
+        String[] tags = {"", "en", "es"};
+        String[] labels = {getString(R.string.language_system),
+                getString(R.string.language_english), getString(R.string.language_spanish)};
+        String current = AppCompatDelegate.getApplicationLocales().toLanguageTags();
+        int checked = 0;
+        for (int i = 1; i < tags.length; i++) {
+            if (current.startsWith(tags[i])) checked = i;
+        }
+        new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.action_language)
+                .setSingleChoiceItems(labels, checked, (dialog, which) -> {
+                    dialog.dismiss();
+                    AppCompatDelegate.setApplicationLocales(
+                            LocaleListCompat.forLanguageTags(tags[which]));
+                })
+                .setNegativeButton(R.string.action_cancel, null)
+                .show();
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.top_menu, menu);
@@ -146,6 +173,9 @@ public class MainActivity extends AppCompatActivity {
         int id = item.getItemId();
         if (id == R.id.action_profile) {
             startActivity(new Intent(this, ProfileActivity.class));
+            return true;
+        } else if (id == R.id.action_language) {
+            chooseLanguage();
             return true;
         } else if (id == R.id.action_lease_info) {
             startActivity(new Intent(this, LeaseInfoActivity.class));

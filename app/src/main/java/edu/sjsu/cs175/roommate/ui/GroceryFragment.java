@@ -31,6 +31,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
 import edu.sjsu.cs175.roommate.R;
 import edu.sjsu.cs175.roommate.data.FirestoreSchema;
@@ -79,22 +80,23 @@ public class GroceryFragment extends Fragment {
             showStatus(getString(R.string.error_signed_out));
             return;
         }
-        HouseholdRepository.ensureHousehold(user.getUid(), new HouseholdRepository.Callback() {
-            @Override
-            public void onHousehold(@NonNull String id) {
-                if (binding == null) return;
-                householdId = id;
-                setInputEnabled(true);
-                listen();
-            }
-
-            @Override
-            public void onError(@NonNull Exception e) {
-                if (binding == null) return;
-                binding.progress.setVisibility(View.GONE);
-                showStatus(getString(R.string.error_grocery_load));
-            }
-        });
+        HouseholdRepository.householdIdOf(user.getUid())
+                .addOnSuccessListener(id -> {
+                    if (binding == null) return;
+                    if (id == null) {
+                        binding.progress.setVisibility(View.GONE);
+                        showStatus(getString(R.string.grocery_need_household));
+                        return;
+                    }
+                    householdId = id;
+                    setInputEnabled(true);
+                    listen();
+                })
+                .addOnFailureListener(e -> {
+                    if (binding == null) return;
+                    binding.progress.setVisibility(View.GONE);
+                    showStatus(getString(R.string.error_grocery_load));
+                });
     }
 
     private void listen() {
@@ -214,9 +216,9 @@ public class GroceryFragment extends Fragment {
         private final List<Row> rows = new ArrayList<>();
 
         void submit(List<Row> newRows) {
-            rows.clear();
-            rows.addAll(newRows);
-            notifyDataSetChanged();
+            ListUpdates.replace(this, rows, newRows, (a, b) -> a.id.equals(b.id),
+                    (a, b) -> a.purchased() == b.purchased()
+                            && Objects.equals(a.item.getName(), b.item.getName()));
         }
 
         @NonNull

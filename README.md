@@ -51,12 +51,20 @@ The app opens on the Household tab, which replaced the Matches tab. It shows you
 household's name, its join code (tap to copy) and its members. From there you can
 **Find roommates** (opens the Matches screen), **Join with a code**, or **Create a new
 household**. Joining or creating moves you out of your current household.
+**Leave household** takes you out without joining another one; if you were the last
+member, the household is deleted. Your upcoming chores go to the remaining members.
 
 ## Chat
 
 The Chat tab lists only people you have messaged, newest conversation first, with the
 last message. With no chats yet it points you to Find roommates; start a chat from a
-match. Long-press a message to copy it.
+match. Long-press a message to select text and copy it.
+
+Long-press a chat in the list to delete it. This only hides it for you: the time of the
+last message is saved in `users/{uid}.hiddenChats.{chatId}`, so older messages stay
+hidden and the other person keeps their copy. A newer message brings the chat back.
+If the other person's profile no longer exists, they show as "Deleted user" and the
+message box is turned off.
 
 New-message notifications: while the app is open, a live listener notifies right away
 (except for the chat on screen). When the app is closed, a background check runs about
@@ -80,6 +88,12 @@ Each balance that involves you has a **Settle up** button. It records the paymen
 special expense (`splitType: "settlement"`), which clears that balance and shows in the list
 as "Aryan paid you". Only the person who added an expense (`createdBy`, or the payer for
 older ones) can delete it with a long-press.
+
+## Language
+
+The app is in English and Spanish. Choose **⋮ → Language** to pick System default,
+English or Español; the choice is saved. On Android 13+ the same setting is also under
+Settings → Apps → RoomMate → Language.
 
 ## Lease Info
 
@@ -120,11 +134,13 @@ compared fields, then name and document ID.
 Expenses, grocery and chores are shared per household. `users/{uid}.householdId`
 links a user to their household, and the household document ID is the join code.
 
-- Grocery calls `HouseholdRepository.ensureHousehold`, which creates a solo
-  household if the user has none.
+- Grocery, Chores and Expenses ask you to join or create a household if you
+  aren't in one. Nothing creates a household automatically.
 - Expenses shows the code (tap to copy). Roommates join with it from
   Expenses → "Join a different household". Joining moves the user out of their
-  old household, so a solo household from Grocery is not a dead end.
+  old household.
+- `HouseholdRepository.leave` removes the user from their household and
+  deletes it if they were the last member.
 
 ## Expense split
 

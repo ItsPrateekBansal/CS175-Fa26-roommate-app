@@ -46,7 +46,7 @@ public class LeaseInfoActivity extends AppCompatActivity {
         root.addView(title);
         for (String item : getResources().getStringArray(itemsRes)) {
             TextView line = new TextView(this);
-            line.setText("•  " + item);
+            line.setText(getString(R.string.lease_bullet, item));
             line.setTextSize(15);
             line.setPadding(dp(4), dp(4), 0, dp(4));
             root.addView(line);

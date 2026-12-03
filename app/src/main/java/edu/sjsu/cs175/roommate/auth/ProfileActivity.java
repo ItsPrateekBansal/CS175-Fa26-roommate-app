@@ -4,7 +4,6 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.view.View;
-import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Toast;
 
@@ -41,6 +40,12 @@ public class ProfileActivity extends AppCompatActivity {
     public static final String GENDER_MALE = "Male";
     public static final String GENDER_FEMALE = "Female";
     public static final String GENDER_NOT_SHARED = "Not shared";
+
+    // Buttons and the value each one saves, matched by ID so the labels can be translated.
+    private static final int[] SLEEP_IDS = {R.id.sleep_early, R.id.sleep_night, R.id.sleep_flexible};
+    private static final String[] SLEEP_VALUES = {SLEEP_EARLY, SLEEP_NIGHT, SLEEP_FLEXIBLE};
+    private static final int[] CLEAN_IDS = {R.id.clean_very_tidy, R.id.clean_average, R.id.clean_relaxed};
+    private static final String[] CLEAN_VALUES = {CLEAN_VERY_TIDY, CLEAN_AVERAGE, CLEAN_RELAXED};
 
     private ActivityProfileBinding binding;
     private FirebaseFirestore db;
@@ -97,8 +102,8 @@ public class ProfileActivity extends AppCompatActivity {
     private void fillForm(DocumentSnapshot doc) {
         setLoading(false);
         if (!doc.exists()) {
-            checkByValue(binding.genderGroup, getString(R.string.gender_other));
-            binding.genderInput.setText(GENDER_NOT_SHARED);
+            binding.genderGroup.check(R.id.gender_other);
+            binding.genderInput.setText(R.string.gender_not_shared);
             updateOtherGenderInput();
             return;
         }
@@ -108,17 +113,21 @@ public class ProfileActivity extends AppCompatActivity {
         binding.nameInput.setText(profile.getDisplayName());
         String gender = TextUtils.isEmpty(profile.getGender())
                 ? GENDER_NOT_SHARED : profile.getGender();
-        checkByValue(binding.genderGroup,
-                gender.equalsIgnoreCase("Other") || gender.equalsIgnoreCase(GENDER_NOT_SHARED)
-                        ? getString(R.string.gender_other) : gender);
-        binding.genderInput.setText(
-                gender.equalsIgnoreCase("Other") ? GENDER_NOT_SHARED : gender);
+        if (gender.equals(GENDER_MALE)) {
+            binding.genderGroup.check(R.id.gender_male);
+        } else if (gender.equals(GENDER_FEMALE)) {
+            binding.genderGroup.check(R.id.gender_female);
+        } else {
+            binding.genderGroup.check(R.id.gender_other);
+        }
+        boolean notShared = gender.equalsIgnoreCase("Other") || gender.equalsIgnoreCase(GENDER_NOT_SHARED);
+        binding.genderInput.setText(notShared ? getString(R.string.gender_not_shared) : gender);
         updateOtherGenderInput();
         if (profile.getBudget() != null) {
             binding.budgetInput.setText(String.format(Locale.US, "%.0f", profile.getBudget()));
         }
-        checkByValue(binding.sleepGroup, profile.getSleepTime());
-        checkByValue(binding.cleanGroup, profile.getCleanliness());
+        checkByValue(binding.sleepGroup, SLEEP_IDS, SLEEP_VALUES, profile.getSleepTime());
+        checkByValue(binding.cleanGroup, CLEAN_IDS, CLEAN_VALUES, profile.getCleanliness());
         binding.smokingSwitch.setChecked(Boolean.TRUE.equals(profile.getSmoking()));
         binding.petsSwitch.setChecked(Boolean.TRUE.equals(profile.getPets()));
     }
@@ -127,8 +136,8 @@ public class ProfileActivity extends AppCompatActivity {
         String name = text(binding.nameInput.getText());
         String budgetText = text(binding.budgetInput.getText());
         String gender = selectedGender();
-        String sleep = selectedValue(binding.sleepGroup);
-        String clean = selectedValue(binding.cleanGroup);
+        String sleep = selectedValue(binding.sleepGroup, SLEEP_IDS, SLEEP_VALUES);
+        String clean = selectedValue(binding.cleanGroup, CLEAN_IDS, CLEAN_VALUES);
 
         binding.nameLayout.setError(null);
         binding.budgetLayout.setError(null);
@@ -198,11 +207,12 @@ public class ProfileActivity extends AppCompatActivity {
         }
     }
 
-    private String selectedValue(RadioGroup group) {
-        int id = group.getCheckedRadioButtonId();
-        if (id == View.NO_ID) return null;
-        RadioButton button = findViewById(id);
-        return button.getText().toString();
+    private static String selectedValue(RadioGroup group, int[] ids, String[] values) {
+        int checked = group.getCheckedRadioButtonId();
+        for (int i = 0; i < ids.length; i++) {
+            if (ids[i] == checked) return values[i];
+        }
+        return null;
     }
 
     private String selectedGender() {
@@ -210,7 +220,8 @@ public class ProfileActivity extends AppCompatActivity {
         if (id == R.id.gender_male) return GENDER_MALE;
         if (id == R.id.gender_female) return GENDER_FEMALE;
         String other = text(binding.genderInput.getText());
-        return TextUtils.isEmpty(other) ? GENDER_NOT_SHARED : other;
+        return TextUtils.isEmpty(other) || other.equals(getString(R.string.gender_not_shared))
+                ? GENDER_NOT_SHARED : other;
     }
 
     private void updateOtherGenderInput() {
@@ -219,13 +230,10 @@ public class ProfileActivity extends AppCompatActivity {
         binding.genderInput.setEnabled(otherSelected);
     }
 
-    private static void checkByValue(RadioGroup group, String value) {
-        if (value == null) return;
-        for (int i = 0; i < group.getChildCount(); i++) {
-            View child = group.getChildAt(i);
-            if (child instanceof RadioButton
-                    && value.contentEquals(((RadioButton) child).getText())) {
-                group.check(child.getId());
+    private static void checkByValue(RadioGroup group, int[] ids, String[] values, String value) {
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(value)) {
+                group.check(ids[i]);
                 return;
             }
         }

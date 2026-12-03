@@ -181,7 +181,8 @@ public final class ChatNotifier {
                 .getPendingIntent(notificationId(chatId),
                         PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         String body = count > 1
-                ? context.getString(R.string.chat_notification_many, count, text == null ? "" : text)
+                ? context.getResources().getQuantityString(R.plurals.chat_notification_many,
+                        count, count, text == null ? "" : text)
                 : (text == null ? "" : text);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_chat)
@@ -231,7 +232,6 @@ public final class ChatNotifier {
     }
 
     private static void createChannel(Context context) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationChannel channel = new NotificationChannel(CHANNEL_ID,
                 context.getString(R.string.chat_channel), NotificationManager.IMPORTANCE_HIGH);
         channel.setDescription(context.getString(R.string.chat_channel_description));

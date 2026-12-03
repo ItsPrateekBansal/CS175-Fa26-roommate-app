@@ -40,6 +40,7 @@ import java.util.Map;
 import edu.sjsu.cs175.roommate.R;
 import edu.sjsu.cs175.roommate.data.FirestoreSchema;
 import edu.sjsu.cs175.roommate.data.HouseholdRepository;
+import edu.sjsu.cs175.roommate.ui.SwitchHouseholdDialog;
 import edu.sjsu.cs175.roommate.data.model.Expense;
 import edu.sjsu.cs175.roommate.data.model.Household;
 import edu.sjsu.cs175.roommate.databinding.FragmentExpensesBinding;
@@ -114,6 +115,11 @@ public class ExpensesFragment extends Fragment {
     }
 
     private void createHousehold() {
+        SwitchHouseholdDialog.confirm(requireContext(), householdId, false, this::doCreateHousehold);
+    }
+
+    private void doCreateHousehold() {
+        if (binding == null) return;
         String name = TextUtils.isEmpty(displayName)
                 ? getString(R.string.default_household_name)
                 : getString(R.string.household_name_for, displayName);
@@ -134,6 +140,15 @@ public class ExpensesFragment extends Fragment {
             return;
         }
         binding.joinCodeLayout.setError(null);
+        if (code.equals(householdId)) {
+            binding.joinCodeLayout.setError(getString(R.string.already_in_household));
+            return;
+        }
+        SwitchHouseholdDialog.confirm(requireContext(), householdId, true, () -> doJoin(code));
+    }
+
+    private void doJoin(String code) {
+        if (binding == null) return;
         showState(State.LOADING);
         HouseholdRepository.join(uid, code)
                 .addOnSuccessListener(id -> {
